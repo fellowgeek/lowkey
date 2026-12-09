@@ -28,6 +28,8 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         let grant = actionItem("Grant Permissions…", action: #selector(showPermissionSetup))
         grant.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
         menu.addItem(grant)
+        addProfileChoices(to: menu, controller: controller)
+        menu.addItem(.separator())
         let settings = actionItem("Settings…", action: #selector(showSettings), shortcut: ",")
         settings.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
         menu.addItem(settings)
@@ -56,6 +58,27 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         controller?.refreshPermissions()
+    }
+
+    private func addProfileChoices(to menu: NSMenu, controller: DictationController) {
+        menu.addItem(.sectionHeader(title: "Writing Profile"))
+        let choices = ProfileSelection.allCases.map { profile in
+            let item = actionItem(profile.title, action: #selector(selectProfile(_:)))
+            item.image = NSImage(systemSymbolName: profile.symbol, accessibilityDescription: nil)
+            item.representedObject = profile
+            menu.addItem(item)
+            return (profile, item)
+        }
+        controller.$profile.sink { selected in
+            for (profile, item) in choices {
+                item.state = profile == selected ? .on : .off
+            }
+        }.store(in: &observations)
+    }
+
+    @objc private func selectProfile(_ item: NSMenuItem) {
+        guard let profile = item.representedObject as? ProfileSelection else { return }
+        controller?.profile = profile
     }
 
     private func actionItem(_ title: String, action: Selector, shortcut: String = "") -> NSMenuItem {

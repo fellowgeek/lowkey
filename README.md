@@ -18,7 +18,7 @@ To open LowKey in the menu bar whenever you sign in, turn on **Start at Login** 
 
 In **Settings → Dictation**, choose how to clean up text. **Apple Intelligence** applies your writing profile on your Mac. **Basic** removes filler words and formats spoken lists. **Off** inserts the recognized words directly. When Apple Intelligence is unavailable, LowKey uses Basic cleanup.
 
-**Automatic** picks a profile from the app in focus when you start speaking. You can also choose a profile to use in every app.
+Click the waveform in the menu bar and choose a **Writing Profile**. A checkmark shows the current selection. **Automatic** picks a profile from the app in focus when you start speaking. Choosing a named profile uses it in every app.
 
 | Profile | Use it for |
 | --- | --- |
