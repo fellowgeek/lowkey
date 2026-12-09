@@ -1,139 +1,235 @@
+import AppKit
 import SwiftUI
 
-struct SettingsView: View {
-    @ObservedObject var controller: DictationController
-    @StateObject private var promptEditor = PromptEditorState()
+@MainActor
+final class SettingsTabs: NSTabViewController {
+    init(controller: DictationController) {
+        super.init(nibName: nil, bundle: nil)
+        tabStyle = .toolbar
+        transitionOptions = []
+        canPropagateSelectedChildViewControllerTitle = false
+        let dictation = DictationSettings(controller: controller) { [weak self] in
+            self?.selectedTabViewItemIndex = 1
+        }
+        add("Dictation", symbol: "waveform", view: dictation)
+        add("Setup", symbol: "slider.horizontal.3", view: SetupSettings(controller: controller))
+        add("Advanced", symbol: "gearshape.2", view: ProfileEditor(controller: controller))
+    }
+
+    required init?(coder: NSCoder) { fatalError("Use init(controller:)") }
+
+    private func add(_ title: String, symbol: String, view: some View) {
+        let item = NSTabViewItem(viewController: NSHostingController(rootView: view))
+        item.label = title
+        item.identifier = title
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        addTabViewItem(item)
+    }
+}
+
+private struct SettingRow<Control: View>: View {
+    let title: String
+    var detail: String? = nil
+    @ViewBuilder var control: () -> Control
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            modelSettings
-            Divider()
-            dictationSettings
-        }
-        .padding(22)
-        .frame(width: 470)
-        .fixedSize(horizontal: true, vertical: true)
-        .sheet(isPresented: $promptEditor.isPresented) {
-            PromptEditorView(editor: promptEditor) { controller.cleanupPrompts = $0 }
-        }
-    }
-
-    private var modelSettings: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Speech recognition").font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            AccuracySettings(controller: controller)
+        LabeledContent {
+            control()
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                if let detail {
+                    Text(detail).font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
     }
+}
 
-    private var dictationSettings: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Dictation").font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 9) {
-                GridRow {
-                    Text("Shortcut")
-                    Picker("Shortcut", selection: $controller.key) {
-                        ForEach(TriggerKey.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }.labelsHidden().frame(width: 154)
+private struct DictationSettings: View {
+    @ObservedObject var controller: DictationController
+    let openSetup: () -> Void
+
+    var body: some View {
+        Form {
+            if !controller.modelInstalled || !controller.micAllowed || !controller.hotkeyReady {
+                Section {
+                    LabeledContent {
+                        Button("Open Setup", action: openSetup)
+                    } label: {
+                        Label("Finish setting up dictation", systemImage: "mic.badge.plus")
+                    }
                 }
-                GridRow {
-                    Text("Recording mode")
-                    Picker("Recording mode", selection: $controller.mode) {
-                        ForEach(TriggerMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                    }.labelsHidden().frame(width: 154)
-                        .help("Press Esc to cancel a dictation.")
-                }
-                GridRow {
-                    Text("Live transcript")
-                    Toggle("Show live transcript in the recording bubble", isOn: $controller.showLiveTranscript)
-                        .labelsHidden().toggleStyle(.switch).controlSize(.small)
-                }
-                GridRow {
-                    Text("Transcript cleanup")
-                    Picker("Transcript cleanup", selection: $controller.cleanupMode) {
-                        ForEach(TranscriptCleanup.Mode.allCases) { mode in Text(mode.title).tag(mode) }
+            }
+            Section("Writing") {
+                SettingRow(title: "Profile", detail: controller.cleanupMode == .appleIntelligence
+                           ? controller.profile.detail : "Choose Apple Intelligence cleanup to use a writing profile.") {
+                    Picker("Profile", selection: $controller.profile) {
+                        ForEach(ProfileSelection.allCases) { choice in
+                            Label(choice.title, systemImage: choice.symbol).tag(choice)
+                        }
                     }
                     .labelsHidden()
-                    .frame(width: 154)
-                    Button("Advanced…") { promptEditor.open(with: controller.cleanupPrompts) }
-                        .help("Edit the Apple Intelligence prompt and app hints")
+                    .frame(width: 156, alignment: .trailing)
+                }
+                LabeledContent("Switch profiles") {
+                    Text(ProfileShortcut.displayName)
+                        .accessibilityLabel(ProfileShortcut.spokenName)
+                        .help("Press Control, Shift, and Space together in any app.")
+                }
+                SettingRow(title: "Text cleanup", detail: controller.cleanupMode.detail(appleIntelligenceAvailable: controller.cleanupAvailable)) {
+                    Picker("Text cleanup", selection: $controller.cleanupMode) {
+                        ForEach(TranscriptCleanup.Mode.allCases) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                    .frame(width: 156, alignment: .trailing)
                 }
             }
-            Text(controller.cleanupMode.detail(appleIntelligenceAvailable: controller.cleanupAvailable))
-                .font(.callout).foregroundStyle(.secondary)
+            Section("Recording") {
+                SettingRow(title: "Dictation shortcut") {
+                    Picker("Dictation shortcut", selection: $controller.key) {
+                        ForEach(TriggerKey.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .labelsHidden()
+                    .frame(width: 156, alignment: .trailing)
+                }
+                SettingRow(title: "Recording mode", detail: "Press Esc to cancel a dictation.") {
+                    Picker("Recording mode", selection: $controller.mode) {
+                        ForEach(TriggerMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    .labelsHidden()
+                    .frame(width: 156, alignment: .trailing)
+                }
+                Toggle(isOn: $controller.showLiveTranscript) {
+                    Text("Live transcript")
+                    Text("Show words in the recording pill as you speak.")
+                }
+                .toggleStyle(.switch)
+            }
         }
+        .formStyle(.grouped)
     }
 }
 
-@MainActor
-private final class PromptEditorState: ObservableObject {
-    @Published var isPresented = false
-    @Published var template = TranscriptCleanup.Template.prompt
-    @Published var prompts = TranscriptCleanup.Prompts()
-
-    func open(with prompts: TranscriptCleanup.Prompts) {
-        self.prompts = prompts
-        template = .prompt
-        isPresented = true
-    }
-}
-
-private struct PromptEditorView: View {
-    @ObservedObject var editor: PromptEditorState
-    let save: (TranscriptCleanup.Prompts) -> Void
+private struct SetupSettings: View {
+    @ObservedObject var controller: DictationController
 
     var body: some View {
-        let template = editor.template
-        VStack(alignment: .leading, spacing: 14) {
-            Text("Apple Intelligence Prompts")
-                .font(.headline).accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: 6) {
-                Picker("Template", selection: $editor.template) {
-                    ForEach(TranscriptCleanup.Template.allCases) { template in
-                        Text(template.title).tag(template)
+        Form {
+            Section("Speech recognition") {
+                AccuracySettings(controller: controller)
+            }
+            Section("Permissions") {
+                permissionRow("Microphone", detail: "Record your voice while you dictate.", allowed: controller.micAllowed,
+                              action: controller.enableMicrophone)
+                permissionRow("Accessibility", detail: "Use shortcuts and insert text in other apps.", allowed: controller.hotkeyReady,
+                              action: controller.enableHotkey)
+            }
+            if !controller.message.isEmpty {
+                Section("Latest activity") {
+                    Text(controller.message).fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                }
+            }
+            Section {
+                Link(destination: URL(string: "https://example.com")!) {
+                    HStack {
+                        Text("Privacy Policy")
+                        Spacer()
+                        Image(systemName: "arrow.up.right").accessibilityHidden(true)
                     }
                 }
-                .fixedSize()
-                Text(template.detail).font(.callout).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            TextEditor(text: Binding(get: { editor.prompts[template] },
-                                     set: { editor.prompts[template] = $0 }))
-                .id(template)
-                .font(.body)
-                .scrollContentBackground(.hidden)
-                .padding(6)
-                .frame(height: 220)
-                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
-                .accessibilityLabel(template.title)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(TranscriptCleanup.Placeholder.allCases.map(\.token).joined(separator: "  "))
-                    .font(.system(.caption, design: .monospaced))
-                    .textSelection(.enabled)
-                Text("Optional placeholders use the app and window in focus when dictation starts.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if !editor.prompts.isValid {
-                Text("Enter text for the main prompt to save your changes.")
-                    .font(.callout).foregroundStyle(.secondary)
-            }
-            HStack {
-                Button("Restore Default") { editor.prompts.restoreDefault(for: template) }
-                    .disabled(editor.prompts[template] == template.defaultText)
-                Spacer()
-                Button("Cancel", role: .cancel) { editor.isPresented = false }.keyboardShortcut(.cancelAction)
-                Button("Save") {
-                    save(editor.prompts)
-                    editor.isPresented = false
-                }
-                .keyboardShortcut(.defaultAction)
-                .disabled(!editor.prompts.isValid)
+                .accessibilityLabel("Privacy Policy")
             }
         }
-        .padding(20)
-        .frame(width: 526)
+        .formStyle(.grouped)
+    }
+
+    private func permissionRow(_ title: String, detail: String, allowed: Bool, action: @escaping () -> Void) -> some View {
+        SettingRow(title: title, detail: detail) {
+            if allowed {
+                Label("Allowed", systemImage: "checkmark").foregroundStyle(.secondary)
+                    .accessibilityLabel("\(title) allowed")
+            } else {
+                Button("Enable…", action: action).accessibilityLabel("Enable \(title)")
+            }
+        }
+    }
+}
+
+private struct ProfileEditor: View {
+    @ObservedObject var controller: DictationController
+    @State private var editing: WritingProfile
+    @State private var drafts: [WritingProfile: String] = [:]
+    @State private var showsPlaceholders = false
+
+    init(controller: DictationController) {
+        self.controller = controller
+        if case let .fixed(profile) = controller.profile {
+            _editing = State(initialValue: profile)
+        } else {
+            _editing = State(initialValue: .writing)
+        }
+    }
+
+    var body: some View {
+        let profile = editing
+        let saved = controller.cleanupPrompts[profile]
+        let draft = drafts[profile] ?? saved
+        let empty = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        Form {
+            Section {
+                SettingRow(title: "Profile to edit", detail: profile.detail) {
+                    Picker("Profile to edit", selection: $editing) {
+                        ForEach(WritingProfile.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                    }
+                    .labelsHidden()
+                    .frame(width: 156, alignment: .trailing)
+                }
+                TextEditor(text: Binding(get: { drafts[profile] ?? controller.cleanupPrompts[profile] },
+                                         set: { drafts[profile] = $0 }))
+                    .id(profile)
+                    .font(.body)
+                    .scrollContentBackground(.hidden)
+                    .frame(height: 164)
+                    .padding(6)
+                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary) }
+                    .accessibilityLabel("\(profile.title) instructions")
+                if empty {
+                    Label("Enter instructions to save this profile.", systemImage: "exclamationmark.circle")
+                        .font(.callout)
+                }
+                HStack {
+                    Button("Restore Default") { drafts[profile] = profile.defaultInstructions }
+                        .disabled(draft == profile.defaultInstructions)
+                    Spacer()
+                    if draft != saved {
+                        Button("Discard Changes") { drafts[profile] = nil }
+                    }
+                    Button("Save Changes") {
+                        controller.cleanupPrompts[profile] = draft
+                        drafts[profile] = nil
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut("s", modifiers: .command)
+                    .disabled(empty || draft == saved)
+                }
+            } header: {
+                Text("Profile instructions")
+            } footer: {
+                Text("Apple Intelligence uses the saved instructions the next time you dictate with this profile.")
+            }
+            Section {
+                DisclosureGroup("App and window details", isExpanded: $showsPlaceholders) {
+                    Text("Add a placeholder to include details from the app in focus when you start dictating.")
+                        .font(.callout).foregroundStyle(.secondary)
+                    Text(TranscriptCleanup.Placeholder.allCases.map(\.token).joined(separator: "   "))
+                        .font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+                }
+            }
+        }
+        .formStyle(.grouped)
     }
 }

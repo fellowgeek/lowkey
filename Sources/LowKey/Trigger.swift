@@ -11,7 +11,7 @@ enum TriggerKey: String, CaseIterable {
 }
 
 struct TriggerGesture {
-    enum Action { case start, finish, cancel }
+    enum Action { case start, finish, cancel, nextProfile }
     private var pressedAt: TimeInterval?
     private(set) var recording = false
 

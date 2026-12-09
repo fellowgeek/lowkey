@@ -23,7 +23,14 @@ final class DictationController: ObservableObject {
         didSet { UserDefaults.standard.set(cleanupMode.rawValue, forKey: "cleanupMode") }
     }
     @Published var cleanupPrompts: TranscriptCleanup.Prompts {
-        didSet { UserDefaults.standard.set(cleanupPrompts.overrides, forKey: "cleanupPromptOverrides") }
+        didSet { cleanupPrompts.save(to: .standard) }
+    }
+    @Published var profile: ProfileSelection {
+        didSet {
+            guard profile != oldValue else { return }
+            UserDefaults.standard.set(profile.id, forKey: "writingProfile")
+            pill.showProfile(profile)
+        }
     }
     @Published var showLiveTranscript: Bool {
         didSet { UserDefaults.standard.set(showLiveTranscript, forKey: "showLiveTranscript") }
@@ -76,7 +83,8 @@ final class DictationController: ObservableObject {
         selectedModel = activeModel
         modelChoice = activeModel
         cleanupMode = defaults.string(forKey: "cleanupMode").flatMap(TranscriptCleanup.Mode.init(rawValue:)) ?? .appleIntelligence
-        cleanupPrompts = TranscriptCleanup.Prompts(overrides: defaults.dictionary(forKey: "cleanupPromptOverrides") as? [String: String] ?? [:])
+        cleanupPrompts = TranscriptCleanup.Prompts(defaults: defaults)
+        profile = ProfileSelection(storedValue: defaults.string(forKey: "writingProfile"))
         showLiveTranscript = defaults.object(forKey: "showLiveTranscript") as? Bool ?? true
         key = TriggerKey(rawValue: defaults.string(forKey: "triggerKey") ?? "") ?? .rightOption
         mode = TriggerMode(rawValue: defaults.string(forKey: "triggerMode") ?? "") ?? .hold
@@ -192,6 +200,7 @@ final class DictationController: ObservableObject {
         case .start: start()
         case .finish: finish()
         case .cancel: cancel()
+        case .nextProfile: profile = profile.next
         }
     }
 
@@ -212,10 +221,10 @@ final class DictationController: ObservableObject {
         let id = UUID()
         let app = NSWorkspace.shared.frontmostApplication
         let destination = InsertionTarget.current(in: app)
-        let hint = TranscriptCleanup.Template.hint(for: app?.bundleIdentifier)
+        let writingProfile = profile.resolved(for: app?.bundleIdentifier)
         let selectedCleanupMode = cleanupMode
         let prompts = cleanupPrompts
-        let needsWindowTitle = selectedCleanupMode == .appleIntelligence && prompts.uses(.windowTitle, for: hint)
+        let needsWindowTitle = selectedCleanupMode == .appleIntelligence && prompts.uses(.windowTitle, for: writingProfile)
             && TranscriptCleanup.canRefine
         let promptContext = TranscriptCleanup.PromptContext(
             appName: app?.localizedName,
@@ -238,10 +247,10 @@ final class DictationController: ObservableObject {
                 }
             }
             let cleanup = selectedCleanupMode == .appleIntelligence
-                ? TranscriptCleanup.prepare(for: hint, prompts: prompts, context: promptContext) : nil
+                ? TranscriptCleanup.prepare(for: writingProfile, prompts: prompts, context: promptContext) : nil
             recording = Recording(processor: input, audio: audio, started: started, destination: destination,
                                   cleanupMode: selectedCleanupMode, cleanup: cleanup,
-                                  allowsCustomFormatting: prompts.isCustomized(for: hint))
+                                  allowsCustomFormatting: prompts.isCustomized(for: writingProfile))
             if showLiveTranscript { startPreview(for: audio, using: selectedModel, session: id) }
         } catch {
             input.stopRecording()
@@ -328,7 +337,8 @@ final class DictationController: ObservableObject {
                 guard session == id, !Task.isCancelled else { return }
                 if error as? DictationError == .repairModel { failedToLoad.insert(choice) }
                 logger.error("Dictation failed: \(error.localizedDescription, privacy: .private)")
-                flash(.error, error.localizedDescription, title: "Dictation couldn’t finish")
+                let detail = (error as? DictationError)?.errorDescription ?? "Try dictating again. If the problem continues, check Setup in LowKey Settings."
+                flash(.error, detail, title: "Dictation couldn’t finish")
             }
         }
     }

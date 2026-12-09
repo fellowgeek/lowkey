@@ -19,10 +19,12 @@ actor LocalWhisper {
 
     static func installation(of model: SpeechModel, in directory: URL = LocalWhisper.directory) -> SpeechModel.Installation {
         let receipt = model.receipt(in: directory)
-        guard FileManager.default.fileExists(atPath: receipt.path) else { return .missing }
         let hub = HubApiWrapper(downloadBase: directory)
         let tokenizerFolder = hub.localRepoLocation(.init(id: model.tokenizerRepo))
         let modelFolder = hub.localRepoLocation(modelRepo).appending(path: model.variant)
+        guard FileManager.default.fileExists(atPath: receipt.path) else {
+            return FileManager.default.fileExists(atPath: modelFolder.path) ? .needsRepair : .missing
+        }
         guard let saved = try? JSONDecoder().decode([String: Data].self, from: Data(contentsOf: receipt)),
               let current = try? tokenizerDigests(in: tokenizerFolder), current == saved else { return .needsRepair }
         for component in components {
@@ -119,7 +121,7 @@ enum DictationError: LocalizedError {
     case repairModel, clipboard
     var errorDescription: String? {
         switch self {
-        case .repairModel: "Download the speech model again to repair its local files."
+        case .repairModel: "Open LowKey Settings, go to Setup, and choose Repair Download."
         case .clipboard: "LowKey could not write the transcript to the clipboard."
         }
     }

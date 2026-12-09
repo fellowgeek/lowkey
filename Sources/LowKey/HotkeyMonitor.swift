@@ -2,6 +2,26 @@ import AppKit
 import Carbon
 import IOKit.hidsystem
 
+struct ProfileShortcut {
+    static let displayName = "Control + Shift + Space"
+    static let spokenName = "Control Shift Space"
+    enum Match { case cycle, consume }
+    private var isDown = false
+
+    mutating func match(_ type: CGEventType, code: Int, flags: CGEventFlags, repeatKey: Bool) -> Match? {
+        guard code == kVK_Space else { return nil }
+        if type == .keyUp {
+            defer { isDown = false }
+            return isDown ? .consume : nil
+        }
+        guard type == .keyDown else { return nil }
+        if repeatKey { return isDown ? .consume : nil }
+        let modifiers: CGEventFlags = [.maskControl, .maskShift, .maskCommand, .maskAlternate, .maskSecondaryFn]
+        isDown = flags.intersection(modifiers) == [.maskControl, .maskShift]
+        return isDown ? .cycle : nil
+    }
+}
+
 @MainActor
 final class HotkeyMonitor {
     var key: TriggerKey = .rightOption
@@ -9,6 +29,7 @@ final class HotkeyMonitor {
     var isActive: () -> Bool = { false }
     var onAction: (TriggerGesture.Action) -> Void = { _ in }
     private var gesture = TriggerGesture()
+    private var profileShortcut = ProfileShortcut()
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
 
@@ -17,7 +38,7 @@ final class HotkeyMonitor {
     @discardableResult
     func install() -> Bool {
         if let tap { return CGEvent.tapIsEnabled(tap: tap) }
-        let mask = [CGEventType.flagsChanged, .keyDown].reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
+        let mask = [CGEventType.flagsChanged, .keyDown, .keyUp].reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
         guard let port = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap,
                                            options: .defaultTap, eventsOfInterest: mask, callback: { _, type, event, context in
             guard let context else { return Unmanaged.passUnretained(event) }
@@ -26,7 +47,8 @@ final class HotkeyMonitor {
             let code = Int(event.getIntegerValueField(.keyboardEventKeycode))
             let flags = event.flags
             let time = Double(event.timestamp) / 1_000_000_000
-            let consume = MainActor.assumeIsolated { monitor.handle(type, code: code, flags: flags, time: time) }
+            let repeatKey = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
+            let consume = MainActor.assumeIsolated { monitor.handle(type, code: code, flags: flags, time: time, repeatKey: repeatKey) }
             return consume ? nil : Unmanaged.passUnretained(event)
         }, userInfo: Unmanaged.passUnretained(self).toOpaque()) else { return false }
         let source = CFMachPortCreateRunLoopSource(nil, port, 0)
@@ -37,13 +59,19 @@ final class HotkeyMonitor {
         return true
     }
 
-    private func handle(_ type: CGEventType, code: Int, flags: CGEventFlags, time: TimeInterval) -> Bool {
+    private func handle(_ type: CGEventType, code: Int, flags: CGEventFlags, time: TimeInterval, repeatKey: Bool) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             reset()
+            profileShortcut = ProfileShortcut()
             onAction(.cancel)
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return false
         }
+        if let match = profileShortcut.match(type, code: code, flags: flags, repeatKey: repeatKey) {
+            if match == .cycle { onAction(.nextProfile) }
+            return true
+        }
+        guard type != .keyUp else { return false }
         if type == .keyDown, code == kVK_Escape, isActive() {
             reset()
             onAction(.cancel)
@@ -75,6 +103,7 @@ final class HotkeyMonitor {
         if let tap { CFMachPortInvalidate(tap) }
         source = nil
         tap = nil
+        profileShortcut = ProfileShortcut()
         reset()
     }
 }

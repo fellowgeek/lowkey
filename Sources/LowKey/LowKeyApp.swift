@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 
 @main
 struct LowKeyApp {
@@ -13,7 +12,7 @@ struct LowKeyApp {
 }
 
 @MainActor
-private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+private final class AppDelegate: NSObject, NSApplicationDelegate {
     private var item: NSStatusItem?
     private var controller: DictationController?
     private var settingsWindow: NSWindow?
@@ -22,47 +21,16 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         controller = DictationController()
         let menu = NSMenu(title: "LowKey")
         menu.autoenablesItems = false
-        menu.delegate = self
-        menuNeedsUpdate(menu)
+        let settings = actionItem("Settings…", action: #selector(showSettings), shortcut: ",")
+        settings.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
+        menu.addItem(settings)
+        menu.addItem(.separator())
+        menu.addItem(actionItem("Quit LowKey", action: #selector(quit), shortcut: "q"))
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = NSImage(systemSymbolName: "waveform", accessibilityDescription: "LowKey dictation")
         item.button?.toolTip = "LowKey"
         item.menu = menu
         self.item = item
-    }
-
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        guard let controller else { return }
-        controller.refreshSetup()
-        menu.removeAllItems()
-
-        let settings = actionItem("Settings…", action: #selector(showSettings), shortcut: ",")
-        settings.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
-        menu.addItem(settings)
-        menu.addItem(.separator())
-
-        if let installing = controller.installingModel {
-            menu.addItem(statusItem("Preparing \(installing.accuracy.lowercased()) accuracy…"))
-        } else {
-            let modelStatus = controller.modelInstalled ? "Installed" : "Download needed"
-            menu.addItem(statusItem("\(controller.selectedModel.accuracy) accuracy · \(modelStatus)"))
-        }
-        if !controller.micAllowed {
-            menu.addItem(actionItem("Enable Microphone…", action: #selector(enableMicrophone)))
-        }
-        if !controller.hotkeyReady {
-            menu.addItem(actionItem("Enable Accessibility…", action: #selector(enableAccessibility)))
-        }
-        if controller.modelInstalled && controller.micAllowed && controller.hotkeyReady {
-            let shortcut = controller.key.rawValue
-            menu.addItem(statusItem(controller.mode == .hold
-                                     ? "Hold \(shortcut) to dictate"
-                                     : "Tap \(shortcut) to start or stop"))
-        }
-        if !controller.message.isEmpty { menu.addItem(statusItem(controller.message)) }
-
-        menu.addItem(.separator())
-        menu.addItem(actionItem("Quit LowKey", action: #selector(quit), shortcut: "q"))
     }
 
     private func actionItem(_ title: String, action: Selector, shortcut: String = "") -> NSMenuItem {
@@ -71,26 +39,17 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         return item
     }
 
-    private func statusItem(_ title: String) -> NSMenuItem {
-        let title = title.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        let label = title.count > 58 ? String(title.prefix(57)) + "…" : title
-        let item = NSMenuItem(title: label, action: nil, keyEquivalent: "")
-        item.isEnabled = false
-        if label != title { item.toolTip = title }
-        return item
-    }
-
-    @objc private func enableMicrophone() { controller?.enableMicrophone() }
-    @objc private func enableAccessibility() { controller?.enableHotkey() }
     @objc private func quit() { NSApp.terminate(nil) }
 
     @objc private func showSettings() {
         guard let controller else { return }
         controller.refreshSetup()
         if settingsWindow == nil {
-            let content = NSHostingController(rootView: SettingsView(controller: controller))
-            let window = NSWindow(contentViewController: content)
-            window.styleMask = [.titled, .closable]
+            let window = NSWindow(contentViewController: SettingsTabs(controller: controller))
+            window.styleMask = [.titled, .closable, .resizable]
+            window.toolbarStyle = .preference
+            window.contentMinSize = NSSize(width: 510, height: 370)
+            window.setContentSize(NSSize(width: 580, height: 480))
             window.title = "LowKey Settings"
             window.isReleasedWhenClosed = false
             window.center()

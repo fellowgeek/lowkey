@@ -26,11 +26,19 @@ final class PillState: ObservableObject {
     @Published var level: CGFloat = 0
     @Published var transcript = ""
     @Published var title = ""
+    @Published var profileNotice: ProfileSelection?
 
     var hasTranscript: Bool { activity.isBusy && !transcript.isEmpty }
 
     var size: CGSize {
         if hasTranscript { return Self.previewSize }
+        if profileNotice != nil {
+            switch activity {
+            case .idle: return CGSize(width: 156, height: 34)
+            case .error: return CGSize(width: Self.previewSize.width, height: 40)
+            default: return CGSize(width: 250, height: 36)
+            }
+        }
         switch activity {
         case .processing, .cleaning, .copied: return CGSize(width: 156, height: 34)
         case .error: return CGSize(width: 244, height: 36)
@@ -49,7 +57,7 @@ struct PillView: View {
 
     var body: some View {
         ZStack {
-            PillSurface(moves: state.activity.isBusy && !reduceMotion,
+            PillSurface(moves: (state.activity.isBusy || state.profileNotice != nil) && !reduceMotion,
                         level: state.activity == .listening ? state.level : 0)
                 .padding(-PillSurface.drawingInset)
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: state.level)
@@ -61,9 +69,17 @@ struct PillView: View {
                             insertion: .opacity.animation(.easeIn(duration: 0.12).delay(0.12)),
                             removal: .opacity.animation(.easeOut(duration: 0.08))))
                 } else {
-                    compactContent
-                        .id(state.activity)
-                        .transition(.opacity)
+                    HStack(spacing: 10) {
+                        compactContent
+                        if let profile = state.profileNotice {
+                            if state.activity != .idle {
+                                Rectangle().fill(.white.opacity(0.35)).frame(width: 1, height: 12)
+                                    .accessibilityHidden(true)
+                            }
+                            profileLabel(profile)
+                        }
+                    }
+                    .padding(.horizontal, 8)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -74,6 +90,7 @@ struct PillView: View {
         .shadow(color: .black.opacity(0.25), radius: 6, x: 0, y: 3)
         .animation(reduceMotion ? nil : .smooth(duration: 0.24), value: state.size)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.16), value: state.activity)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.16), value: state.profileNotice)
         .padding(.bottom, Self.shadowInset)
         .frame(width: Self.panelSize.width, height: Self.panelSize.height, alignment: .bottom)
         .foregroundStyle(.white)
@@ -88,6 +105,10 @@ struct PillView: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.white.opacity(0.75))
                     .contentTransition(.opacity)
+                if let profile = state.profileNotice {
+                    Spacer()
+                    profileLabel(profile)
+                }
             }
             Text(state.transcript)
                 .font(.system(size: 15))
@@ -99,6 +120,13 @@ struct PillView: View {
         }
         .padding(.horizontal, 15)
         .accessibilityElement(children: .combine)
+    }
+
+    private func profileLabel(_ profile: ProfileSelection) -> some View {
+        Label(profile.title, systemImage: profile.symbol)
+            .font(.system(size: 12, weight: .medium))
+            .fixedSize()
+            .accessibilityLabel("\(profile.title) profile")
     }
 
     @ViewBuilder private var compactContent: some View {
@@ -155,6 +183,7 @@ final class ActivityPill {
     let state = PillState()
     private let panel: NSPanel
     private var hideTask: Task<Void, Never>?
+    private var profileTask: Task<Void, Never>?
 
     init() {
         panel = PillPanel(contentRect: NSRect(origin: .zero, size: PillView.panelSize),
@@ -172,14 +201,33 @@ final class ActivityPill {
     }
 
     func show(_ activity: Activity, title: String = "") {
-        guard activity != .idle else { hide(); return }
+        guard activity != .idle || profileTask != nil else { hide(); return }
+        if profileTask == nil { state.profileNotice = nil }
+        state.title = title
+        state.activity = activity
+        if !activity.isBusy { state.transcript = "" }
+        present()
+    }
+
+    func showProfile(_ profile: ProfileSelection) {
+        if hideTask != nil { state.activity = .idle }
+        state.profileNotice = profile
+        present()
+        AccessibilityNotification.Announcement("\(profile.title) profile").post()
+        profileTask?.cancel()
+        profileTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(1.5)) } catch { return }
+            guard let self else { return }
+            profileTask = nil
+            if state.activity == .idle { hide() } else { state.profileNotice = nil }
+        }
+    }
+
+    private func present() {
         let wasHiding = hideTask != nil
         hideTask?.cancel()
         hideTask = nil
         if wasHiding { state.level = 0 }
-        state.title = title
-        state.activity = activity
-        if !activity.isBusy { state.transcript = "" }
         let isOpening = !panel.isVisible
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         if isOpening {
@@ -223,6 +271,7 @@ final class ActivityPill {
         state.activity = .idle
         state.level = 0
         state.transcript = ""
+        state.profileNotice = nil
     }
 
     private func fade(to alpha: CGFloat, duration: TimeInterval) {
