@@ -8,6 +8,7 @@
 /* Begin PBXBuildFile section */
 		A00100000000000000000001 /* WhisperKit in Frameworks */ = {isa = PBXBuildFile; productRef = A00100000000000000000002 /* WhisperKit */; };
 		A00100000000000000000003 /* WhisperKit-Notices.txt in Resources */ = {isa = PBXBuildFile; fileRef = A00100000000000000000004 /* WhisperKit-Notices.txt */; };
+		A00100000000000000000021 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A00100000000000000000022 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -25,6 +26,7 @@
 		A00100000000000000000009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A0010000000000000000000A /* LowKey.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = LowKey.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A0010000000000000000000B /* LowKeyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = LowKeyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00100000000000000000022 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -72,6 +74,7 @@
 			isa = PBXGroup;
 			children = (
 				A00100000000000000000009 /* Info.plist */,
+				A00100000000000000000022 /* Assets.xcassets */,
 				A00100000000000000000004 /* WhisperKit-Notices.txt */,
 			);
 			path = Resources;
@@ -156,7 +159,10 @@
 		A00100000000000000000015 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (A00100000000000000000003 /* WhisperKit-Notices.txt in Resources */);
+			files = (
+				A00100000000000000000003 /* WhisperKit-Notices.txt in Resources */,
+				A00100000000000000000021 /* Assets.xcassets in Resources */,
+			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
@@ -207,6 +213,7 @@
 		A0010000000000000000001D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_APP_SANDBOX = NO;
@@ -221,6 +228,7 @@
 		A0010000000000000000001E /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Automatic;
 				ENABLE_APP_SANDBOX = NO;
