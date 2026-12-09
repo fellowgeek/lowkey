@@ -31,6 +31,14 @@ enum TranscriptCleanup {
         case bundleIdentifier = "APP_BUNDLE_ID"
 
         var token: String { "{\(rawValue)}" }
+
+        var title: String {
+            switch self {
+            case .appName: "App Name"
+            case .windowTitle: "Window Title"
+            case .bundleIdentifier: "App Bundle ID"
+            }
+        }
     }
 
     struct PromptContext {

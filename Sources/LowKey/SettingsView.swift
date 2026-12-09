@@ -162,7 +162,8 @@ private struct ProfileEditor: View {
     @ObservedObject var controller: DictationController
     @State private var editing: WritingProfile
     @State private var drafts: [WritingProfile: String] = [:]
-    @State private var showsPlaceholders = false
+    @State private var selections: [WritingProfile: TextSelection] = [:]
+    @FocusState private var instructionsFocused: Bool
 
     init(controller: DictationController) {
         self.controller = controller
@@ -188,7 +189,8 @@ private struct ProfileEditor: View {
                     .frame(width: 156, alignment: .trailing)
                 }
                 TextEditor(text: Binding(get: { drafts[profile] ?? controller.cleanupPrompts[profile] },
-                                         set: { drafts[profile] = $0 }))
+                                         set: { drafts[profile] = $0 }), selection: $selections[profile])
+                    .focused($instructionsFocused)
                     .id(profile)
                     .font(.body)
                     .scrollContentBackground(.hidden)
@@ -201,12 +203,28 @@ private struct ProfileEditor: View {
                     Label("Enter instructions to save this profile.", systemImage: "exclamationmark.circle")
                         .font(.callout)
                 }
+                LabeledContent("Insert detail") {
+                    HStack {
+                        ForEach(TranscriptCleanup.Placeholder.allCases, id: \.self) { placeholder in
+                            Button(placeholder.title) { insert(placeholder, into: profile) }
+                                .accessibilityLabel("Insert \(placeholder.title)")
+                                .help("Insert \(placeholder.token) into the instructions")
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                }
                 HStack {
-                    Button("Restore Default") { drafts[profile] = profile.defaultInstructions }
-                        .disabled(draft == profile.defaultInstructions)
+                    Button("Restore Default") {
+                        selections[profile] = nil
+                        drafts[profile] = profile.defaultInstructions
+                    }
+                    .disabled(draft == profile.defaultInstructions)
                     Spacer()
                     if draft != saved {
-                        Button("Discard Changes") { drafts[profile] = nil }
+                        Button("Discard Changes") {
+                            selections[profile] = nil
+                            drafts[profile] = nil
+                        }
                     }
                     Button("Save Changes") {
                         controller.cleanupPrompts[profile] = draft
@@ -219,17 +237,32 @@ private struct ProfileEditor: View {
             } header: {
                 Text("Profile instructions")
             } footer: {
-                Text("Apple Intelligence uses the saved instructions the next time you dictate with this profile.")
-            }
-            Section {
-                DisclosureGroup("App and window details", isExpanded: $showsPlaceholders) {
-                    Text("Add a placeholder to include details from the app in focus when you start dictating.")
-                        .font(.callout).foregroundStyle(.secondary)
-                    Text(TranscriptCleanup.Placeholder.allCases.map(\.token).joined(separator: "   "))
-                        .font(.system(.callout, design: .monospaced)).textSelection(.enabled)
-                }
+                Text("Apple Intelligence uses your saved instructions and fills in details from the app in focus when you start dictating.")
             }
         }
         .formStyle(.grouped)
+    }
+
+    private func insert(_ placeholder: TranscriptCleanup.Placeholder, into profile: WritingProfile) {
+        let text = drafts[profile] ?? controller.cleanupPrompts[profile]
+        let ranges: [Range<String.Index>]
+        switch selections[profile]?.indices {
+        case let .selection(range): ranges = [range]
+        case let .multiSelection(selection): ranges = Array(selection.ranges)
+        default: ranges = []
+        }
+
+        let first = ranges.first ?? text.endIndex..<text.endIndex
+        var prefix = String(text[..<first.lowerBound])
+        if ranges.isEmpty, text.last?.isWhitespace == false { prefix.append("\n") }
+        prefix += placeholder.token
+        var suffix = text[first.upperBound...]
+        suffix.removeSubranges(RangeSet(ranges.dropFirst()))
+        let updated = prefix + suffix
+
+        drafts[profile] = updated
+        let caret = String.Index(utf16Offset: prefix.utf16.count, in: updated)
+        selections[profile] = TextSelection(insertionPoint: caret)
+        instructionsFocused = true
     }
 }

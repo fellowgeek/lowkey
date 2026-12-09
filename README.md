@@ -30,7 +30,7 @@ Press **Control + Shift + Space** in any app to cycle profiles. The recording pi
 
 In **Settings → Advanced**, select a profile to edit its instructions, then choose **Save Changes**. **Restore Default** lets you review the built-in instructions before saving. Previous custom prompts and app hints carry over to their matching profiles.
 
-Instructions support `{APP_NAME}`, `{WINDOW_TITLE}`, and `{APP_BUNDLE_ID}`. LowKey fills them with quoted values from the app in focus. Missing values become `"Unavailable"`. Include `{WINDOW_TITLE}` to use the focused window title in cleanup.
+Use **Insert detail** below the instructions to add the app name, window title, or app bundle ID at the cursor. For example, **Window Title** inserts `{WINDOW_TITLE}`. When you start dictating with the saved profile, LowKey fills in `{APP_NAME}`, `{WINDOW_TITLE}`, and `{APP_BUNDLE_ID}` with quoted values from the app in focus. Missing values become `"Unavailable"`.
 
 LowKey checks the original text field before pasting. In VS Code and the ChatGPT desktop app, it can also verify the focused window and its title when macOS supplies no focused control. LowKey restores the previous clipboard after a paste if it still owns it. If focus has moved or there is no supported destination, it leaves the transcript on the clipboard. The recording bubble shows a message when LowKey captures too little audio or detects no speech.
 
