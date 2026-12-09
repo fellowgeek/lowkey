@@ -6,9 +6,9 @@ struct AccuracySettings: View {
     private var choice: SpeechModel { controller.modelChoice }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Accuracy")
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text("Speech accuracy").font(.headline)
                 Button { showingInfo.toggle() } label: {
                     Image(systemName: "info.circle")
                 }
@@ -33,11 +33,10 @@ struct AccuracySettings: View {
                 .frame(width: 208)
                 .disabled(!controller.canChangeModel)
             }
-            Divider()
             HStack {
                 if controller.installingModel == choice {
                     ProgressView().controlSize(.small)
-                    Text("Preparing download…")
+                    Text("Preparing speech model…")
                 } else {
                     Text(status)
                     Spacer()

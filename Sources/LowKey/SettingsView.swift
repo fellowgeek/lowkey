@@ -3,23 +3,25 @@ import SwiftUI
 
 @MainActor
 final class SettingsTabs: NSTabViewController {
+    private static let setupTab = "Setup"
+
     init(controller: DictationController) {
         super.init(nibName: nil, bundle: nil)
         tabStyle = .toolbar
         transitionOptions = []
         canPropagateSelectedChildViewControllerTitle = false
+        add(Self.setupTab, symbol: "checklist", view: SetupSettings(controller: controller))
         let dictation = DictationSettings(controller: controller) { [weak self] in
             self?.showSetup()
         }
         add("Dictation", symbol: "waveform", view: dictation)
-        add("Setup", symbol: "slider.horizontal.3", view: SetupSettings(controller: controller))
         add("Advanced", symbol: "gearshape.2", view: ProfileEditor(controller: controller))
     }
 
     required init?(coder: NSCoder) { fatalError("Use init(controller:)") }
 
     func showSetup() {
-        selectedTabViewItemIndex = 1
+        tabView.selectTabViewItem(withIdentifier: Self.setupTab)
     }
 
     private func add(_ title: String, symbol: String, view: some View) {
@@ -120,56 +122,130 @@ private struct SetupSettings: View {
     @ObservedObject var controller: DictationController
 
     var body: some View {
-        Form {
-            Section("Speech recognition") {
-                AccuracySettings(controller: controller)
-            }
-            Section("Permissions") {
-                permissionRow("Microphone", detail: "Record your voice while you dictate.", allowed: controller.permissions.microphone,
-                              action: controller.enableMicrophone)
-                permissionRow("Accessibility", detail: "Use shortcuts and insert text in other apps.", allowed: controller.permissions.accessibility,
-                              action: controller.enableHotkey)
-            }
-            Section {
-                Toggle(isOn: Binding(get: { controller.loginItemStatus == .enabled }, set: controller.setStartAtLogin)) {
-                    Text("Start at Login")
-                    if controller.loginItemStatus == .requiresApproval {
-                        Text("Allow LowKey in Login Items in System Settings.")
-                    } else if let error = controller.loginItemError {
-                        Text(error)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                header
+                checklist
+                startAtLogin
+                if !controller.message.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Latest activity").font(.headline)
+                        Text(controller.message).textSelection(.enabled)
                     }
                 }
-                .toggleStyle(.switch)
-            }
-            if !controller.message.isEmpty {
-                Section("Latest activity") {
-                    Text(controller.message).fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                }
-            }
-            Section {
+                Divider()
                 Link(destination: URL(string: "https://example.com")!) {
-                    HStack {
+                    HStack(spacing: 4) {
                         Text("Privacy Policy")
-                        Spacer()
-                        Image(systemName: "arrow.up.right").accessibilityHidden(true)
+                        Image(systemName: "arrow.up.right").imageScale(.small).accessibilityHidden(true)
                     }
                 }
+                .font(.callout)
                 .accessibilityLabel("Privacy Policy")
             }
+            .frame(maxWidth: 640, alignment: .leading)
+            .padding(24)
+            .frame(maxWidth: .infinity)
         }
-        .formStyle(.grouped)
     }
 
-    private func permissionRow(_ title: String, detail: String, allowed: Bool, action: @escaping () -> Void) -> some View {
-        SettingRow(title: title, detail: detail) {
-            if allowed {
-                Label("Allowed", systemImage: "checkmark").foregroundStyle(.secondary)
-                    .accessibilityLabel("\(title) allowed")
-            } else {
-                Button("Enable…", action: action).accessibilityLabel("Enable \(title)")
+    private var header: some View {
+        let steps = [controller.modelInstalled && controller.installingModel == nil,
+                     controller.permissions.microphone, controller.hotkeyReady]
+        let completed = steps.count(where: { $0 })
+        let ready = completed == steps.count
+        return HStack(spacing: 14) {
+            Image(nsImage: NSApplication.shared.applicationIconImage)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 56, height: 56)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(ready ? "Ready to dictate" : "Set up dictation")
+                    .font(.title.bold())
+                    .accessibilityAddTraits(.isHeader)
+                Group {
+                    if ready {
+                        switch controller.mode {
+                        case .hold: Text("In a text field, hold \(controller.key.rawValue) to speak and release to insert.")
+                        case .toggle: Text("In a text field, tap \(controller.key.rawValue) to speak and tap again to insert.")
+                        }
+                    } else {
+                        Text("\(completed) of \(steps.count) setup steps complete.")
+                    }
+                }
+                .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private var checklist: some View {
+        let retryShortcut = controller.permissions.accessibility && !controller.hotkeyReady
+        return VStack(spacing: 0) {
+            checklistRow(symbol: "waveform") {
+                AccuracySettings(controller: controller)
+            }
+            Divider()
+            permissionRow("Microphone", symbol: "mic", detail: "Record your voice while you dictate.",
+                          ready: controller.permissions.microphone, action: controller.enableMicrophone)
+            Divider()
+            permissionRow("Accessibility", symbol: "accessibility",
+                          detail: retryShortcut ? "Access is allowed. Reconnect the dictation shortcut."
+                                                : "Use shortcuts and insert text in other apps.",
+                          ready: controller.hotkeyReady, buttonTitle: retryShortcut ? "Retry Shortcut" : nil,
+                          action: controller.enableHotkey)
+        }
+        .padding(.horizontal, 16)
+        .background(.quinary, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func checklistRow(symbol: String, @ViewBuilder content: () -> some View) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: symbol)
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .frame(width: 22)
+                .accessibilityHidden(true)
+            content()
+        }
+        .padding(.vertical, 13)
+    }
+
+    private func permissionRow(_ title: String, symbol: String, detail: String, ready: Bool,
+                               buttonTitle: String? = nil, action: @escaping () -> Void) -> some View {
+        checklistRow(symbol: symbol) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.headline)
+                    Text(detail).font(.callout).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if ready {
+                    Label("Allowed", systemImage: "checkmark.circle.fill")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("\(title) allowed")
+                } else {
+                    Button(buttonTitle ?? "Enable…", action: action)
+                        .accessibilityLabel(buttonTitle ?? "Enable \(title)")
+                }
+            }
+        }
+    }
+
+    private var startAtLogin: some View {
+        Toggle(isOn: Binding(get: { controller.loginItemStatus == .enabled }, set: controller.setStartAtLogin)) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Start at Login")
+                if controller.loginItemStatus == .requiresApproval {
+                    Text("Allow LowKey in Login Items in System Settings.").foregroundStyle(.secondary)
+                } else if let error = controller.loginItemError {
+                    Text(error).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .toggleStyle(.switch)
     }
 }
 

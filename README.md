@@ -8,7 +8,7 @@ Open `LowKey.xcodeproj` in Xcode 26 or later, select the **LowKey** scheme and *
 
 The command-line workflow is also available. With Swift 6.2 or later and a macOS 26 or later SDK, `make run` builds and opens `build/LowKey.app`. Use `make app` to build the bundle or `make test` to run the tests.
 
-1. Click the waveform in the menu bar, open **Settings…**, and select **Setup**. Choose **Low**, **Medium**, or **High** accuracy. High is the default. Select **Download & Use** if prompted. The info button identifies the speech model for the selected level.
+1. Open **Settings…** from the waveform menu. In **Setup**, the first tab, choose **Low**, **Medium**, or **High** accuracy. High is the default. Select **Download & Use** if prompted. The info button identifies the speech model for the selected level.
 2. In **Setup**, enable **Microphone** and **Accessibility**. When either permission is missing, the menu bar waveform shows a warning. Choose **Grant Permissions…** from its menu to open Setup directly. If macOS asks you to reopen the app, open the same bundle again.
 3. Focus a text field and hold **Right Option** while speaking. Release to insert the transcript, or press **Esc** to cancel. In **Settings → Dictation**, you can choose **Tap to toggle**, switch the key to **Fn / Globe**, or turn off the live transcript. If macOS assigns its own action to the Globe key, choose **Do Nothing** for it in Keyboard settings.
 
