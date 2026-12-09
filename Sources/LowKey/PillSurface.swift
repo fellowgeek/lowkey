@@ -12,7 +12,7 @@ nonisolated struct PillSurface: View, Animatable {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 45, paused: !moves)) { tick in
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !moves)) { tick in
             Canvas { context, size in
                 draw(in: context, size: size, time: tick.date.timeIntervalSinceReferenceDate)
             }
@@ -24,7 +24,7 @@ nonisolated struct PillSurface: View, Animatable {
         let bounds = CGRect(origin: .zero, size: size).insetBy(dx: Self.drawingInset, dy: Self.drawingInset)
         guard !bounds.isEmpty else { return }
         let radius = min(bounds.height / 2, 18)
-        let flow = moves ? phase(at: time, period: 4.8) : 0
+        let flow = moves ? phase(at: time, period: 4.0) : 0
         let outline = moves
             ? movingOutline(in: bounds, radius: radius, phase: flow)
             : RoundedRectangle(cornerRadius: radius).path(in: bounds)
@@ -37,7 +37,7 @@ nonisolated struct PillSurface: View, Animatable {
         drawReflection(in: context, clippedTo: outline, bounds: bounds, phase: flow)
 
         context.stroke(outline, with: .color(.white.opacity(0.12)), lineWidth: 1)
-        let shimmer = moves ? phase(at: time, period: 2.8) : .pi * 1.25
+        let shimmer = moves ? phase(at: time, period: 2.4) : .pi * 1.25
         context.stroke(outline, with: .conicGradient(
             Gradient(stops: [
                 .init(color: Color(red: 0.78, green: 0.89, blue: 1).opacity(0.90), location: 0),
