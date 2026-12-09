@@ -9,7 +9,7 @@ final class SettingsTabs: NSTabViewController {
         transitionOptions = []
         canPropagateSelectedChildViewControllerTitle = false
         let dictation = DictationSettings(controller: controller) { [weak self] in
-            self?.selectedTabViewItemIndex = 1
+            self?.showSetup()
         }
         add("Dictation", symbol: "waveform", view: dictation)
         add("Setup", symbol: "slider.horizontal.3", view: SetupSettings(controller: controller))
@@ -17,6 +17,10 @@ final class SettingsTabs: NSTabViewController {
     }
 
     required init?(coder: NSCoder) { fatalError("Use init(controller:)") }
+
+    func showSetup() {
+        selectedTabViewItemIndex = 1
+    }
 
     private func add(_ title: String, symbol: String, view: some View) {
         let item = NSTabViewItem(viewController: NSHostingController(rootView: view))
@@ -53,7 +57,7 @@ private struct DictationSettings: View {
 
     var body: some View {
         Form {
-            if !controller.modelInstalled || !controller.micAllowed || !controller.hotkeyReady {
+            if !controller.modelInstalled || !controller.permissions.microphone || !controller.hotkeyReady {
                 Section {
                     LabeledContent {
                         Button("Open Setup", action: openSetup)
@@ -121,9 +125,9 @@ private struct SetupSettings: View {
                 AccuracySettings(controller: controller)
             }
             Section("Permissions") {
-                permissionRow("Microphone", detail: "Record your voice while you dictate.", allowed: controller.micAllowed,
+                permissionRow("Microphone", detail: "Record your voice while you dictate.", allowed: controller.permissions.microphone,
                               action: controller.enableMicrophone)
-                permissionRow("Accessibility", detail: "Use shortcuts and insert text in other apps.", allowed: controller.hotkeyReady,
+                permissionRow("Accessibility", detail: "Use shortcuts and insert text in other apps.", allowed: controller.permissions.accessibility,
                               action: controller.enableHotkey)
             }
             if !controller.message.isEmpty {

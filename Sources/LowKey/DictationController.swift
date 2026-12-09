@@ -4,6 +4,15 @@ import OSLog
 import SwiftUI
 @preconcurrency import WhisperKit
 
+struct DictationPermissions: Equatable {
+    let microphone: Bool
+    let accessibility: Bool
+
+    var missing: [String] {
+        [microphone ? nil : "Microphone", accessibility ? nil : "Accessibility"].compactMap { $0 }
+    }
+}
+
 @MainActor
 final class DictationController: ObservableObject {
     @Published private(set) var activity = Activity.idle
@@ -16,7 +25,7 @@ final class DictationController: ObservableObject {
         didSet { if modelChoice != oldValue { installError = nil } }
     }
     @Published private(set) var hotkeyReady = false
-    @Published private(set) var micAllowed = false
+    @Published private(set) var permissions = DictationPermissions(microphone: false, accessibility: false)
     @Published private(set) var cleanupAvailable = false
     @Published var cleanupMode: TranscriptCleanup.Mode {
         didSet { UserDefaults.standard.set(cleanupMode.rawValue, forKey: "cleanupMode") }
@@ -101,8 +110,11 @@ final class DictationController: ObservableObject {
     }
 
     func refreshPermissions() {
-        micAllowed = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
-        hotkeyReady = AXIsProcessTrusted() && monitor.install()
+        let current = DictationPermissions(microphone: AVCaptureDevice.authorizationStatus(for: .audio) == .authorized,
+                                           accessibility: AXIsProcessTrusted())
+        if permissions != current { permissions = current }
+        let ready = current.accessibility && monitor.install()
+        if hotkeyReady != ready { hotkeyReady = ready }
     }
 
     func refreshSetup() {
@@ -211,7 +223,7 @@ final class DictationController: ObservableObject {
         guard work == nil, installingModel == nil, recording == nil else { monitor.reset(); return }
         dismissal?.cancel()
         refreshPermissions()
-        guard micAllowed, hotkeyReady, modelInstalled else {
+        guard permissions.microphone, hotkeyReady, modelInstalled else {
             monitor.reset()
             flash(.error, "Open LowKey Settings to finish setup.", title: "Finish LowKey setup")
             return

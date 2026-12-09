@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 
 @main
 struct LowKeyApp {
@@ -12,25 +13,49 @@ struct LowKeyApp {
 }
 
 @MainActor
-private final class AppDelegate: NSObject, NSApplicationDelegate {
+private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var item: NSStatusItem?
     private var controller: DictationController?
     private var settingsWindow: NSWindow?
+    private var observations = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        controller = DictationController()
+        let controller = DictationController()
+        self.controller = controller
         let menu = NSMenu(title: "LowKey")
+        menu.delegate = self
         menu.autoenablesItems = false
+        let grant = actionItem("Grant Permissions…", action: #selector(showPermissionSetup))
+        grant.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
+        menu.addItem(grant)
         let settings = actionItem("Settings…", action: #selector(showSettings), shortcut: ",")
         settings.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: nil)
         menu.addItem(settings)
         menu.addItem(.separator())
         menu.addItem(actionItem("Quit LowKey", action: #selector(quit), shortcut: "q"))
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "waveform", accessibilityDescription: "LowKey dictation")
-        item.button?.toolTip = "LowKey"
         item.menu = menu
         self.item = item
+
+        let waveform = NSImage(systemSymbolName: "waveform", accessibilityDescription: nil)
+        let warning = NSImage(systemSymbolName: "waveform.badge.exclamationmark", accessibilityDescription: nil) ?? grant.image
+        controller.$permissions.sink { permissions in
+            let missing = permissions.missing
+            grant.isHidden = missing.isEmpty
+            item.button?.image = missing.isEmpty ? waveform : warning
+            let description = missing.isEmpty ? "LowKey dictation" : "LowKey needs \(missing.joined(separator: " and ")) access"
+            item.button?.toolTip = description
+            item.button?.setAccessibilityLabel(description)
+        }.store(in: &observations)
+
+        NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)
+            .receive(on: RunLoop.main)
+            .sink { [weak controller] _ in controller?.refreshPermissions() }
+            .store(in: &observations)
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        controller?.refreshPermissions()
     }
 
     private func actionItem(_ title: String, action: Selector, shortcut: String = "") -> NSMenuItem {
@@ -41,7 +66,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func quit() { NSApp.terminate(nil) }
 
-    @objc private func showSettings() {
+    @objc private func showSettings() { openSettings() }
+    @objc private func showPermissionSetup() { openSettings(showSetup: true) }
+
+    private func openSettings(showSetup: Bool = false) {
         guard let controller else { return }
         controller.refreshSetup()
         if settingsWindow == nil {
@@ -55,6 +83,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
             window.center()
             settingsWindow = window
         }
+        if showSetup { (settingsWindow?.contentViewController as? SettingsTabs)?.showSetup() }
         NSApp.activate()
         settingsWindow?.makeKeyAndOrderFront(nil)
     }

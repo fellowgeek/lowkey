@@ -5,6 +5,13 @@ import CryptoKit
 import Testing
 @testable import LowKey
 
+@Test func menuBarWarningListsOnlyMissingPermissions() {
+    #expect(DictationPermissions(microphone: false, accessibility: false).missing == ["Microphone", "Accessibility"])
+    #expect(DictationPermissions(microphone: false, accessibility: true).missing == ["Microphone"])
+    #expect(DictationPermissions(microphone: true, accessibility: false).missing == ["Accessibility"])
+    #expect(DictationPermissions(microphone: true, accessibility: true).missing.isEmpty)
+}
+
 @Test func accuracyDefaultsToHighAndHonorsAnExistingChoice() {
     #expect(SpeechModel.preferred(savedValue: nil).accuracy == "High")
     #expect(SpeechModel.preferred(savedValue: "small").accuracy == "Medium")
