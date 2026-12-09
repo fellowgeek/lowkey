@@ -1,6 +1,7 @@
 import AppKit
 import AVFoundation
 import OSLog
+import ServiceManagement
 import SwiftUI
 @preconcurrency import WhisperKit
 
@@ -26,6 +27,8 @@ final class DictationController: ObservableObject {
     }
     @Published private(set) var hotkeyReady = false
     @Published private(set) var permissions = DictationPermissions(microphone: false, accessibility: false)
+    @Published private(set) var loginItemStatus: SMAppService.Status = .notRegistered
+    @Published private(set) var loginItemError: String?
     @Published private(set) var cleanupAvailable = false
     @Published var cleanupMode: TranscriptCleanup.Mode {
         didSet { UserDefaults.standard.set(cleanupMode.rawValue, forKey: "cleanupMode") }
@@ -119,8 +122,33 @@ final class DictationController: ObservableObject {
 
     func refreshSetup() {
         refreshPermissions()
+        let status = SMAppService.mainApp.status
+        if loginItemStatus != status {
+            loginItemStatus = status
+            loginItemError = nil
+        }
         installations = Self.readInstallations()
         cleanupAvailable = TranscriptCleanup.canRefine
+    }
+
+    func setStartAtLogin(_ enabled: Bool) {
+        let service = SMAppService.mainApp
+        let status = service.status
+        let registered = status == .enabled || status == .requiresApproval
+        loginItemError = nil
+        do {
+            if enabled && !registered {
+                try service.register()
+            } else if !enabled && registered {
+                try service.unregister()
+            }
+        } catch {
+            loginItemError = "Couldn’t change Start at Login. \(error.localizedDescription)"
+        }
+        loginItemStatus = service.status
+        if enabled && loginItemStatus == .requiresApproval {
+            SMAppService.openSystemSettingsLoginItems()
+        }
     }
 
     private static func readInstallations() -> [SpeechModel: SpeechModel.Installation] {

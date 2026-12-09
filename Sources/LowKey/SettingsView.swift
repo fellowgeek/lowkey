@@ -130,6 +130,17 @@ private struct SetupSettings: View {
                 permissionRow("Accessibility", detail: "Use shortcuts and insert text in other apps.", allowed: controller.permissions.accessibility,
                               action: controller.enableHotkey)
             }
+            Section {
+                Toggle(isOn: Binding(get: { controller.loginItemStatus == .enabled }, set: controller.setStartAtLogin)) {
+                    Text("Start at Login")
+                    if controller.loginItemStatus == .requiresApproval {
+                        Text("Allow LowKey in Login Items in System Settings.")
+                    } else if let error = controller.loginItemError {
+                        Text(error)
+                    }
+                }
+                .toggleStyle(.switch)
+            }
             if !controller.message.isEmpty {
                 Section("Latest activity") {
                     Text(controller.message).fixedSize(horizontal: false, vertical: true)

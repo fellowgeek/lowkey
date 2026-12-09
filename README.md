@@ -12,6 +12,8 @@ The command-line workflow is also available. With Swift 6.2 or later and a macOS
 2. In **Setup**, enable **Microphone** and **Accessibility**. When either permission is missing, the menu bar waveform shows a warning. Choose **Grant Permissions…** from its menu to open Setup directly. If macOS asks you to reopen the app, open the same bundle again.
 3. Focus a text field and hold **Right Option** while speaking. Release to insert the transcript, or press **Esc** to cancel. In **Settings → Dictation**, you can choose **Tap to toggle**, switch the key to **Fn / Globe**, or turn off the live transcript. If macOS assigns its own action to the Globe key, choose **Do Nothing** for it in Keyboard settings.
 
+To open LowKey in the menu bar whenever you sign in, turn on **Start at Login** in **Settings → Setup**.
+
 ## Writing profiles
 
 In **Settings → Dictation**, choose how to clean up text. **Apple Intelligence** applies your writing profile on your Mac. **Basic** removes filler words and formats spoken lists. **Off** inserts the recognized words directly. When Apple Intelligence is unavailable, LowKey uses Basic cleanup.
