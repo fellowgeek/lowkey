@@ -1,0 +1,301 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A00100000000000000000001 /* WhisperKit in Frameworks */ = {isa = PBXBuildFile; productRef = A00100000000000000000002 /* WhisperKit */; };
+		A00100000000000000000003 /* WhisperKit-Notices.txt in Resources */ = {isa = PBXBuildFile; fileRef = A00100000000000000000004 /* WhisperKit-Notices.txt */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A00100000000000000000005 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00100000000000000000006 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A00100000000000000000007;
+			remoteInfo = LowKey;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		A00100000000000000000004 /* WhisperKit-Notices.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "WhisperKit-Notices.txt"; sourceTree = "<group>"; };
+		A00100000000000000000009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A0010000000000000000000A /* LowKey.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = LowKey.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A0010000000000000000000B /* LowKeyTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = LowKeyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A0010000000000000000000C /* LowKey */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = LowKey;
+			path = Sources/LowKey;
+			sourceTree = "<group>";
+		};
+		A0010000000000000000000D /* LowKeyTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = LowKeyTests;
+			path = Tests/LowKeyTests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A0010000000000000000000E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A00100000000000000000001 /* WhisperKit in Frameworks */);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A0010000000000000000000F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A00100000000000000000010 = {
+			isa = PBXGroup;
+			children = (
+				A0010000000000000000000C /* LowKey */,
+				A0010000000000000000000D /* LowKeyTests */,
+				A00100000000000000000011 /* Resources */,
+				A00100000000000000000012 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A00100000000000000000011 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				A00100000000000000000009 /* Info.plist */,
+				A00100000000000000000004 /* WhisperKit-Notices.txt */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		A00100000000000000000012 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A0010000000000000000000A /* LowKey.app */,
+				A0010000000000000000000B /* LowKeyTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A00100000000000000000007 /* LowKey */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A00100000000000000000013 /* Build configuration list for PBXNativeTarget "LowKey" */;
+			buildPhases = (
+				A00100000000000000000014 /* Sources */,
+				A0010000000000000000000E /* Frameworks */,
+				A00100000000000000000015 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (A0010000000000000000000C /* LowKey */);
+			name = LowKey;
+			packageProductDependencies = (A00100000000000000000002 /* WhisperKit */);
+			productName = LowKey;
+			productReference = A0010000000000000000000A /* LowKey.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A00100000000000000000008 /* LowKeyTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A00100000000000000000016 /* Build configuration list for PBXNativeTarget "LowKeyTests" */;
+			buildPhases = (
+				A00100000000000000000017 /* Sources */,
+				A0010000000000000000000F /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = (A00100000000000000000018 /* PBXTargetDependency */);
+			fileSystemSynchronizedGroups = (A0010000000000000000000D /* LowKeyTests */);
+			name = LowKeyTests;
+			productName = LowKeyTests;
+			productReference = A0010000000000000000000B /* LowKeyTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A00100000000000000000006 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					A00100000000000000000007 = {CreatedOnToolsVersion = 26.0; };
+					A00100000000000000000008 = {CreatedOnToolsVersion = 26.0; TestTargetID = A00100000000000000000007; };
+				};
+			};
+			buildConfigurationList = A00100000000000000000019 /* Build configuration list for PBXProject "LowKey" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = A00100000000000000000010;
+			packageReferences = (A0010000000000000000001A /* XCRemoteSwiftPackageReference "argmax-oss-swift" */);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A00100000000000000000012 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A00100000000000000000007 /* LowKey */,
+				A00100000000000000000008 /* LowKeyTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A00100000000000000000015 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (A00100000000000000000003 /* WhisperKit-Notices.txt in Resources */);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A00100000000000000000014 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00100000000000000000017 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		A00100000000000000000018 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A00100000000000000000007 /* LowKey */;
+			targetProxy = A00100000000000000000005 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		A0010000000000000000001B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A0010000000000000000001C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = arm64;
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		A0010000000000000000001D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = com.uberpub.LowKey;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		A0010000000000000000001E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/../Frameworks");
+				PRODUCT_BUNDLE_IDENTIFIER = com.uberpub.LowKey;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		A0010000000000000000001F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.uberpub.LowKeyTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LowKey.app/Contents/MacOS/LowKey";
+			};
+			name = Debug;
+		};
+		A00100000000000000000020 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.uberpub.LowKeyTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/LowKey.app/Contents/MacOS/LowKey";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A00100000000000000000013 /* Build configuration list for PBXNativeTarget "LowKey" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A0010000000000000000001D /* Debug */, A0010000000000000000001E /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A00100000000000000000016 /* Build configuration list for PBXNativeTarget "LowKeyTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A0010000000000000000001F /* Debug */, A00100000000000000000020 /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A00100000000000000000019 /* Build configuration list for PBXProject "LowKey" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A0010000000000000000001B /* Debug */, A0010000000000000000001C /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		A0010000000000000000001A /* XCRemoteSwiftPackageReference "argmax-oss-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/argmaxinc/argmax-oss-swift.git";
+			requirement = {kind = exactVersion; version = 1.1.0; };
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A00100000000000000000002 /* WhisperKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A0010000000000000000001A /* XCRemoteSwiftPackageReference "argmax-oss-swift" */;
+			productName = WhisperKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A00100000000000000000006 /* Project object */;
+}

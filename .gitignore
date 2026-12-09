@@ -1,0 +1,6 @@
+.build/
+.mcp_memory/
+.swiftpm/
+build/
+.DS_Store
+xcuserdata/

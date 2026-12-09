@@ -1,0 +1,205 @@
+import AppKit
+import ApplicationServices
+import Testing
+@testable import LowKey
+
+@Test func holdStartsOnceAndFinishesOnRelease() {
+    var trigger = TriggerGesture()
+    #expect(trigger.press(at: 1, mode: .hold) == .start)
+    #expect(trigger.press(at: 1.1, mode: .hold) == nil)
+    #expect(trigger.release(at: 3, mode: .hold) == .finish)
+    #expect(trigger.release(at: 3.1, mode: .hold) == nil)
+}
+
+@Test func usingAnOptionShortcutCancelsTheHold() {
+    var trigger = TriggerGesture()
+    _ = trigger.press(at: 0, mode: .hold)
+    #expect(trigger.chord(mode: .hold) == .cancel)
+    #expect(trigger.release(at: 0.2, mode: .hold) == nil)
+    #expect(!trigger.recording)
+}
+
+@Test func toggleRequiresTwoIndependentShortTaps() {
+    var trigger = TriggerGesture()
+    #expect(trigger.press(at: 0, mode: .toggle) == nil)
+    #expect(trigger.release(at: 0.25, mode: .toggle) == nil)
+    _ = trigger.press(at: 1, mode: .toggle)
+    #expect(trigger.release(at: 1.1, mode: .toggle) == .start)
+    _ = trigger.press(at: 2, mode: .toggle)
+    #expect(trigger.chord(mode: .toggle) == nil)
+    #expect(trigger.release(at: 2.1, mode: .toggle) == nil)
+    #expect(trigger.recording)
+    _ = trigger.press(at: 3, mode: .toggle)
+    #expect(trigger.release(at: 3.1, mode: .toggle) == .finish)
+}
+
+@Test func skipsSilenceAndAccidentalTaps() {
+    #expect(SpeechAudio.trimmed([]).isEmpty)
+    #expect(SpeechAudio.trimmed(Array(repeating: 1, count: 6399)).isEmpty)
+    #expect(SpeechAudio.trimmed(Array(repeating: 0.001, count: 16000)).isEmpty)
+}
+
+@Test func trimsEdgesAndRetainsPausesAndSoftOnsets() {
+    let quiet = [Float](repeating: 0, count: 16_000)
+    let words = [Float](repeating: 0.05, count: 3200)
+    let phrase = words + quiet + words
+    let result = SpeechAudio.trimmed(quiet + phrase + quiet)
+    #expect(result == Array(quiet.prefix(1600)) + phrase + Array(quiet.suffix(1600)))
+}
+
+@Test func quietSpeechSurvivesTrimmingAndGetsAmplified() {
+    let roomTone = [Float](repeating: 0.0004, count: 8_000)
+    let words = [Float](repeating: 0.0019, count: 3_200)
+    let result = SpeechAudio.trimmed(roomTone + words + roomTone)
+    #expect(result.count == 6_400)
+    #expect((result.max() ?? 0) > 0.02)
+}
+
+@Test func livePreviewKeepsRecentAudioAndFinalSnapshotRetainsTheWholeRecording() throws {
+    let audio = RecordingAudio()
+    audio.append(Array(repeating: 0.25, count: SpeechAudio.sampleRate * 2))
+    let first = try #require(audio.preview(after: 0))
+    #expect(first.samples.count == SpeechAudio.sampleRate * 2)
+    audio.append(Array(repeating: 1, count: SpeechAudio.sampleRate * 8))
+    let next = try #require(audio.preview(after: first.count))
+    #expect(next.samples == Array(repeating: 1, count: SpeechAudio.sampleRate * 8))
+    audio.append([0.5])
+    #expect(audio.preview(after: next.count) == nil)
+    let final = audio.snapshot()
+    #expect(final.count == SpeechAudio.sampleRate * 10 + 1)
+    #expect(final.first == 0.25)
+    #expect(final.last == 0.5)
+}
+
+@Test func basicCleanupRemovesFillersAndPreservesTechnicalText() {
+    #expect(TranscriptCleanup.basic("Um, update APIClient.swift, uh, and set --dry-run.") ==
+            "update APIClient.swift and set --dry-run.")
+    #expect(TranscriptCleanup.basic("Undo umask changes.\nVisit https://example.org.") ==
+            "Undo umask changes.\nVisit https://example.org.")
+    #expect(TranscriptCleanup.basic("Uh, um.").isEmpty)
+}
+
+@Test func convertsDictatedToDoItemsToPlainTextBullets() async {
+    let text = "We're going to make a to-do list: item 1. Hello, item 2. Goodbye, item 3. Profit."
+    #expect(await TranscriptCleanup.clean(text, using: nil) == "- Hello\n- Goodbye\n- Profit")
+    let spoken = "Let's make a list. Item number one check APIClient.swift, item two run `swift test`."
+    #expect(await TranscriptCleanup.clean(spoken, using: nil) == "- check APIClient.swift\n- run `swift test`")
+}
+
+@Test func keepsNumberedReferencesInProse() async {
+    let prose = "Item 1 failed in today's run and item 2 passed."
+    #expect(await TranscriptCleanup.clean(prose, using: nil) == prose)
+    let embedded = "I compared item 1. Hello, with item 2. Goodbye."
+    #expect(await TranscriptCleanup.clean(embedded, using: nil) == embedded)
+}
+
+@Test func cleanupModeControlsWhetherARecognizedTranscriptIsEdited() async {
+    let text = "Um, let's make a list: item one. Hello, item two. Goodbye."
+    #expect(await TranscriptCleanup.clean(text, mode: .off, using: nil) == text)
+    #expect(await TranscriptCleanup.clean(text, mode: .basic, using: nil) == "- Hello\n- Goodbye")
+}
+
+@Test func combinesTheMainPromptWithOnlyTheDestinationHint() {
+    let chat = TranscriptCleanup.Template.hint(for: "com.openai.codex")
+    #expect(chat == .chatGPT)
+    #expect(TranscriptCleanup.Template.hint(for: "com.microsoft.VSCode") == .technical)
+    #expect(TranscriptCleanup.Template.hint(for: nil) == .general)
+    var prompts = TranscriptCleanup.Prompts()
+    #expect(!prompts.isCustomized(for: chat))
+    prompts[.prompt] = "Keep the dictation unchanged."
+    prompts[chat] = "Keep the prompt concise."
+    prompts[.technical] = "Preserve shell commands verbatim."
+    let loaded = TranscriptCleanup.Prompts(overrides: prompts.overrides)
+    #expect(loaded.instructions(for: chat) == "Keep the dictation unchanged.\n\nKeep the prompt concise.")
+    #expect(loaded.isCustomized(for: chat))
+    prompts.restoreDefault(for: chat)
+    #expect(prompts[chat] == chat.defaultText)
+    #expect(prompts[.technical] == "Preserve shell commands verbatim.")
+    prompts[chat] = ""
+    #expect(prompts.instructions(for: chat) == "Keep the dictation unchanged.")
+    prompts[.prompt] = "\n "
+    #expect(!prompts.isValid)
+}
+
+@Test @MainActor func windowFallbackRequiresSameWindowTitleAndProcess() {
+    let window = AXUIElementCreateApplication(100)
+    let otherWindow = AXUIElementCreateApplication(101)
+    let original = InsertionTarget(pid: 100, focus: .window(window, title: "original.swift"))
+    #expect(original.matches(InsertionTarget(pid: 100, focus: .window(window, title: "original.swift"))))
+    #expect(!original.matches(InsertionTarget(pid: 100, focus: .window(window, title: "changed.swift"))))
+    #expect(!original.matches(InsertionTarget(pid: 100, focus: .window(otherWindow, title: "original.swift"))))
+    #expect(!original.matches(InsertionTarget(pid: 101, focus: .window(window, title: "original.swift"))))
+    #expect(!original.matches(InsertionTarget(pid: 100, focus: .text(window))))
+}
+
+@Test @MainActor func restoresEachClipboardItemAndType() throws {
+    let board = MemoryClipboard()
+    let first = NSPasteboardItem()
+    let second = NSPasteboardItem()
+    let custom = NSPasteboard.PasteboardType("com.uberpub.lowkey.test")
+    first.setString("Original", forType: .string)
+    first.setData(Data([0, 3, 255]), forType: custom)
+    second.setString("Second", forType: .string)
+    try #require(board.writeObjects([first, second]))
+    let insertion = TextInsertion(board: board)
+    let didWrite = try insertion.temporarilyWrite("New")
+    #expect(didWrite)
+    #expect(board.pasteboardItems?.first?.string(forType: .string) == "New")
+    insertion.restore()
+    let items = try #require(board.pasteboardItems)
+    try #require(items.count == 2)
+    #expect(items[0].string(forType: .string) == "Original")
+    #expect(items[0].data(forType: custom) == Data([0, 3, 255]))
+    #expect(items[1].string(forType: .string) == "Second")
+}
+
+@Test @MainActor func preservesNewerClipboardChanges() throws {
+    let board = MemoryClipboard()
+    let insertion = TextInsertion(board: board)
+    _ = try insertion.temporarilyWrite("Transcript")
+    board.clearContents()
+    board.setString("User copied this", forType: .string)
+    insertion.restore()
+    #expect(board.pasteboardItems?.first?.string(forType: .string) == "User copied this")
+}
+
+@MainActor
+private final class MemoryClipboard: Clipboard {
+    var pasteboardItems: [NSPasteboardItem]?
+    var changeCount = 0
+    @discardableResult func clearContents() -> Int {
+        pasteboardItems = []
+        changeCount += 1
+        return changeCount
+    }
+    @discardableResult func writeObjects(_ objects: [any NSPasteboardWriting]) -> Bool {
+        guard let items = objects as? [NSPasteboardItem] else { return false }
+        pasteboardItems = items
+        changeCount += 1
+        return true
+    }
+    @discardableResult func setString(_ string: String, forType type: NSPasteboard.PasteboardType) -> Bool {
+        let item = NSPasteboardItem()
+        return item.setString(string, forType: type) && writeObjects([item])
+    }
+}
+
+// Private pasteboards exercise the system service without touching the user's clipboard.
+@MainActor private func hasPasteboardService() -> Bool {
+    let board = NSPasteboard.withUniqueName()
+    defer { board.releaseGlobally() }
+    return board.setString("probe", forType: .string)
+}
+
+@Test(.enabled("Requires a macOS pasteboard server") { await hasPasteboardService() })
+@MainActor func roundTripsThroughSystemPasteboard() throws {
+    let board = NSPasteboard.withUniqueName()
+    defer { board.releaseGlobally() }
+    try #require(board.setString("Original", forType: .string))
+    let insertion = TextInsertion(board: board)
+    let didWrite = try insertion.temporarilyWrite("Dictation")
+    try #require(didWrite)
+    #expect(board.string(forType: .string) == "Dictation")
+    insertion.restore()
+    #expect(board.string(forType: .string) == "Original")
+}
