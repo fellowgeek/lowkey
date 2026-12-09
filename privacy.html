@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#19191b">
+  <meta name="description" content="LowKey does not collect, track, or sell your personal data. Learn how audio, transcripts, and speech models are handled on your Mac.">
+  <title>Privacy — LowKey for Mac</title>
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body id="top" class="policy-page">
+  <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 10v4m4.5-7v10M12 3v18m4.5-14v10m4.5-7v4" stroke-width="2.8"/></symbol>
+      <symbol id="i-mac" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M12 17v3m-4 0h8"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    </defs>
+  </svg>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="wordmark" href="index.html" aria-label="LowKey home"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-wave"></use></svg><span>LowKey</span></a>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="index.html#how-it-works">How it works</a>
+        <a href="index.html#profiles"><span class="wide-word">Writing </span>profiles</a>
+        <a href="privacy.html" aria-current="page">Privacy</a>
+      </nav>
+      <span class="platform"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-mac"></use></svg> Dictation for Mac</span>
+    </div>
+  </header>
+  <main id="main">
+    <section class="policy-hero" aria-labelledby="policy-title">
+      <div class="shell policy-intro">
+        <div>
+          <h1 class="display" id="policy-title">Privacy, in<br><em>plain words.</em></h1>
+          <p>We don’t collect, track, or sell your personal data. Your Mac does the listening and the writing. Your voice and transcripts stay out of our hands.</p>
+        </div>
+        <img src="assets/oil-drops.webp" width="704" height="704" alt="">
+      </div>
+    </section>
+    <div class="policy-body">
+      <div class="shell policy-layout">
+        <aside class="policy-index">
+          <h2>On this page</h2>
+          <nav aria-label="Privacy topics">
+            <a href="#audio">Audio &amp; transcription</a>
+            <a href="#text">Your text &amp; clipboard</a>
+            <a href="#downloads">Model downloads</a>
+            <a href="#website">This website</a>
+          </nav>
+          <p>Updated <time datetime="2026-12-09">December 9, 2026</time></p>
+        </aside>
+        <div class="policy-sections">
+          <section id="audio" aria-labelledby="audio-title">
+            <h2 id="audio-title">Audio &amp; transcription</h2>
+            <p>LowKey listens when you start dictating. It holds the recording in memory while WhisperKit transcribes it on your Mac. LowKey doesn’t save an audio file or send the recording to a server.</p>
+            <p>If you choose Apple Intelligence for cleanup, the on-device model edits the transcript. Basic cleanup also runs locally. Your writing preferences and custom profile instructions are stored on your Mac.</p>
+          </section>
+          <section id="text" aria-labelledby="text-title">
+            <h2 id="text-title">Your text &amp; clipboard</h2>
+            <p>LowKey checks where you started dictating and inserts the finished words there. When it pastes, it restores your previous clipboard if it still controls it. If your focus has moved, the transcript stays on the clipboard for you to paste.</p>
+            <p>LowKey doesn’t keep a transcript history. Once you put words in another app, that app handles them according to its own settings and privacy policy.</p>
+          </section>
+          <section id="downloads" aria-labelledby="downloads-title">
+            <h2 id="downloads-title">Model downloads</h2>
+            <p>When you choose to install or repair a speech model, your Mac connects to Hugging Face to download the files. The host receives the request and your IP address. Your recordings and transcripts aren’t part of that request.</p>
+            <p>Once the model is installed, you can dictate offline.</p>
+          </section>
+          <section id="website" aria-labelledby="website-title">
+            <h2 id="website-title">This website</h2>
+            <p>These pages use no analytics, advertising trackers, or cookies. The demo plays a written sample and never accesses your microphone. The artwork and typefaces load from this site.</p>
+            <a class="text-link" href="index.html#demo">Back to the demo <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-arrow"></use></svg></a>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <a class="wordmark" href="index.html" aria-label="LowKey home"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-wave"></use></svg><span>LowKey</span></a>
+      <p>English dictation for Apple silicon <span aria-hidden="true">·</span> macOS 26+</p>
+      <p class="release-note">Homebrew release planned</p>
+      <a href="privacy.html" aria-current="page">Privacy</a>
+    </div>
+  </footer>
+</body>
+</html>
