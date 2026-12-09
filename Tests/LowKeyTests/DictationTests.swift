@@ -138,6 +138,75 @@ import Testing
     #expect(await TranscriptCleanup.clean(text, mode: .basic, using: nil) == "- Hello\n- Goodbye")
 }
 
+@Test func formatsTheCorrectedTranscriptAndKeepsItIfFormattingFails() async {
+    let raw = "Um, meet Monday, actually Thursday at noon"
+    let edited = "Meet Thursday at noon"
+    let session = TranscriptCleanup.Session(edit: { _ in edited }, format: { input in
+        #expect(input.hasSuffix(edited))
+        return edited + "."
+    })
+    #expect(await TranscriptCleanup.clean(raw, using: session) == edited + ".")
+    let failed = TranscriptCleanup.Session(edit: session.edit, format: { _ in nil })
+    #expect(await TranscriptCleanup.clean(raw, using: failed) == edited)
+}
+
+@Test func rejectsAnAnswerOrAnEditThatChangesTheSpeakersWords() async {
+    let question = "Can we ship APIClient.swift at 12?"
+    let answer = TranscriptCleanup.Session(edit: { _ in "Yes, ship it." }, format: { input in
+        #expect(input.hasSuffix(question))
+        return "Can we ship ApiClient.swift at 11?"
+    })
+    #expect(await TranscriptCleanup.clean(question, using: answer) == question)
+    let instruction = "Do not ship at 12."
+    let omission = TranscriptCleanup.Session(edit: { _ in "Do ship at 12." }, format: { _ in nil })
+    #expect(await TranscriptCleanup.clean(instruction, using: omission) == instruction)
+}
+
+@Test func formatsNumberedItemsDirectlyAndChecksEveryUnnumberedItem() async {
+    let numbered = "Make a list. Item one book 12, actually 13 tickets, item two pack the camera."
+    let bullets = "- book 13 tickets\n- pack the camera"
+    let direct = TranscriptCleanup.Session(edit: { _ in bullets }, format: { _ in
+        Issue.record("Numbered items already have a layout")
+        return nil
+    })
+    #expect(await TranscriptCleanup.clean(numbered, using: direct) == bullets)
+
+    let shopping = "Shopping list: we need tea, pears, and milk."
+    let listed = TranscriptCleanup.Session(edit: { _ in shopping }, format: { input in
+        #expect(input.hasSuffix("tea, pears, and milk."))
+        return "- tea\n- pears\n- milk"
+    })
+    #expect(await TranscriptCleanup.clean(shopping, using: listed) == "- tea\n- pears\n- milk")
+    let missing = TranscriptCleanup.Session(edit: listed.edit, format: { _ in "- tea\n- milk" })
+    #expect(await TranscriptCleanup.clean(shopping, using: missing) == shopping)
+    let prose = "Write the list parser. Keep names, numbers, and URLs."
+    let regular = TranscriptCleanup.Session(edit: { _ in prose }, format: { input in
+        #expect(input.hasSuffix(prose))
+        return "- names\n- numbers\n- URLs"
+    })
+    #expect(await TranscriptCleanup.clean(prose, using: regular) == prose)
+}
+
+@Test func customProfilesReceiveTheOriginalTranscriptAndControlTheirOutput() async {
+    let raw = "Um, make a list. Item one tea, item two bread."
+    let custom = TranscriptCleanup.Session(edit: { input in
+        #expect(input == raw)
+        return "1. Tea\n2. Bread"
+    }, format: nil)
+    #expect(await TranscriptCleanup.clean(raw, using: custom) == "1. Tea\n2. Bread")
+}
+
+@Test func cancellationAfterEditingSkipsTheFormattingRequest() async {
+    let session = TranscriptCleanup.Session(edit: { _ in
+        withUnsafeCurrentTask { $0?.cancel() }
+        return "Hello."
+    }, format: { _ in
+        Issue.record("Cancelled dictation started another model request")
+        return nil
+    })
+    _ = await Task { await TranscriptCleanup.clean("hello", using: session) }.value
+}
+
 @Test func profilesFollowTheAppOrUseAnExplicitSelection() {
     let automatic = ProfileSelection.automatic
     #expect(automatic.resolved(for: "com.openai.codex") == .prompting)

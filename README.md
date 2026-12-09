@@ -30,6 +30,8 @@ Press **Control + Shift + Space** in any app to cycle profiles. The recording pi
 
 In **Settings → Advanced**, select a profile to edit its instructions, then choose **Save Changes**. **Restore Default** lets you review the built-in instructions before saving. Previous custom prompts and app hints carry over to their matching profiles.
 
+Built-in profiles clean up the wording first, then format the result. LowKey adds bullets directly when you dictate numbered items. Custom profiles receive the original transcript in one pass. When writing a custom prompt, give it one clear task and use short, direct instructions. [Apple’s on-device prompting guide](https://developer.apple.com/documentation/foundationmodels/prompting-an-on-device-foundation-model)
+
 Use **Insert detail** below the instructions to add the app name, window title, or app bundle ID at the cursor. For example, **Window Title** inserts `{WINDOW_TITLE}`. When you start dictating with the saved profile, LowKey fills in `{APP_NAME}`, `{WINDOW_TITLE}`, and `{APP_BUNDLE_ID}` with quoted values from the app in focus. Missing values become `"Unavailable"`.
 
 LowKey checks the original text field before pasting. In VS Code and the ChatGPT desktop app, it can also verify the focused window and its title when macOS supplies no focused control. LowKey restores the previous clipboard after a paste if it still owns it. If focus has moved or there is no supported destination, it leaves the transcript on the clipboard. The recording bubble shows a message when LowKey captures too little audio or detects no speech.

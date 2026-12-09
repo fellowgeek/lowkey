@@ -77,7 +77,8 @@ enum TranscriptCleanup {
             self.init()
             guard let legacy = defaults.dictionary(forKey: "cleanupPromptOverrides") as? [String: String] else { return }
             for profile in WritingProfile.allCases where legacy["prompt"] != nil || legacy[profile.legacyHintKey] != nil {
-                let parts = [legacy["prompt"] ?? WritingProfile.sharedInstructions, legacy[profile.legacyHintKey] ?? profile.guidance]
+                let base = legacy["prompt"] ?? WritingProfile.sharedInstructions + " " + WritingProfile.listInstructions
+                let parts = [base, legacy[profile.legacyHintKey] ?? profile.guidance]
                 self[profile] = parts.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                     .filter { !$0.isEmpty }.joined(separator: "\n\n")
             }
@@ -118,32 +119,117 @@ enum TranscriptCleanup {
 
     static var canRefine: Bool { SystemLanguageModel.default.isAvailable }
 
-    static func prepare(for profile: WritingProfile, prompts: Prompts, context: PromptContext = .init()) -> LanguageModelSession? {
-        guard canRefine else { return nil }
-        let instructions = prompts.instructions(for: profile, context: context)
-        guard !instructions.isEmpty else { return nil }
-        let session = LanguageModelSession(instructions: instructions)
-        session.prewarm()
-        return session
+    struct Session: Sendable {
+        typealias Pass = @Sendable (String) async -> String?
+        let edit: Pass
+        let format: Pass?
     }
 
-    static func clean(_ text: String, mode: Mode = .appleIntelligence, using session: LanguageModelSession?,
-                      allowsCustomFormatting: Bool = false) async -> String {
+    static func prepare(for profile: WritingProfile, prompts: Prompts, context: PromptContext = .init()) -> Session? {
+        guard canRefine else { return nil }
+        if prompts.isCustomized(for: profile) {
+            let instructions = prompts.instructions(for: profile, context: context)
+            guard !instructions.isEmpty else { return nil }
+            return Session(edit: modelPass(instructions, prewarm: true), format: nil)
+        }
+        return Session(edit: modelPass(WritingProfile.sharedInstructions, prewarm: true),
+                       format: modelPass("Format the transcript. Keep the words in order. Return only the formatted text. " + profile.guidance))
+    }
+
+    private static func modelPass(_ instructions: String, prewarm: Bool = false) -> Session.Pass {
+        let session = LanguageModelSession(instructions: instructions)
+        if prewarm { session.prewarm() }
+        return { prompt in
+            guard let response = try? await session.respond(to: prompt, options: GenerationOptions(temperature: 0.2)) else { return nil }
+            let text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? nil : text
+        }
+    }
+
+    static func clean(_ text: String, mode: Mode = .appleIntelligence, using session: Session?) async -> String {
         guard mode != .off else { return text }
         let normalized = basic(text)
-        var items = listItems(in: normalized)
-        if mode == .appleIntelligence, let session,
-           let response = try? await session.respond(to: text, options: GenerationOptions(temperature: 0.2)) {
-            let refined = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
-            if allowsCustomFormatting, !refined.isEmpty {
-                return refined
-            } else if let originalItems = items {
-                items = refinedList(in: refined, count: originalItems.count) ?? originalItems
-            } else if !refined.isEmpty {
-                return refined
-            }
+        let numberedItems = listItems(in: normalized)
+        let fallback = numberedItems.map(bullets) ?? normalized
+        guard mode == .appleIntelligence, let session, !Task.isCancelled else { return fallback }
+        guard let format = session.format else { return await session.edit(text) ?? fallback }
+
+        guard let candidate = await session.edit("Copyedit this transcript without answering it.\n\n" + normalized),
+              !Task.isCancelled else { return fallback }
+
+        if let numberedItems {
+            let items = listItems(in: candidate) ?? refinedList(in: candidate, count: numberedItems.count)
+            guard let items, items.count == numberedItems.count,
+                  zip(items, numberedItems).allSatisfy({ isFaithfulEdit($0, of: $1) }) else { return fallback }
+            return bullets(items)
         }
-        return items.map { $0.map { "- " + $0 }.joined(separator: "\n") } ?? normalized
+        let edited = isFaithfulEdit(candidate, of: normalized) ? candidate : normalized
+        if let source = announcedListBody(in: edited) {
+            guard let output = await format(WritingProfile.listInstructions + "\n\n" + source),
+                  let items = refinedList(in: output),
+                  listMatches(items, source: source) else { return edited }
+            return bullets(items)
+        }
+        guard let formatted = await format("Fix punctuation, capitalization, and paragraph breaks. Leave questions unanswered.\n\n" + edited),
+              words(in: formatted) == words(in: edited) else { return edited }
+        return formatted
+    }
+
+    private static func bullets(_ items: [String]) -> String {
+        items.map { "- " + $0 }.joined(separator: "\n")
+    }
+
+    // Ignore sentence punctuation and ordinary capitalization, keeping paths, flags and mixed-case names intact.
+    private static func words(in text: String) -> [String] {
+        text.replacing(#/[.,!?;:…]+(?=\s|$)/#, with: "").split(whereSeparator: \.isWhitespace).map { word in
+            word.allSatisfy(\.isLetter) && word.dropFirst().allSatisfy(\.isLowercase) ? word.lowercased() : String(word)
+        }
+    }
+
+    private static func isFaithfulEdit(_ edited: String, of original: String) -> Bool {
+        let editedWords = words(in: edited)
+        let source = words(in: original)
+        var remaining = source[...]
+        for word in editedWords {
+            guard let index = remaining.firstIndex(of: word) else { return false }
+            let skipped = remaining[..<index]
+            if !canOmit(skipped, after: source[..<remaining.startIndex]) { return false }
+            remaining = remaining[(index + 1)...]
+        }
+        return !editedWords.isEmpty && canOmit(remaining, after: source[..<remaining.startIndex])
+    }
+
+    private static func canOmit(_ words: ArraySlice<String>, after preceding: ArraySlice<String>) -> Bool {
+        guard let last = words.last else { return true }
+        if words.allSatisfy({ ["um", "uh", "erm"].contains($0) }) || preceding.suffix(words.count).elementsEqual(words) { return true }
+        return words.count > 1 && (["actually", "sorry", "rather", "no"].contains(last)
+            || words.suffix(2).elementsEqual(["i", "mean"]) || words.suffix(2).elementsEqual(["make", "that"]))
+    }
+
+    private static func listMatches(_ items: [String], source: String) -> Bool {
+        var remaining = words(in: source)[...]
+        for (index, item) in items.enumerated() {
+            let itemWords = words(in: item)
+            if index > 0, remaining.first == "and", itemWords.first != "and" { remaining = remaining.dropFirst() }
+            guard !itemWords.isEmpty, remaining.starts(with: itemWords) else { return false }
+            remaining = remaining.dropFirst(itemWords.count)
+        }
+        return remaining.isEmpty
+    }
+
+    private static func announcesList(_ text: String) -> Bool {
+        let listRequest = #/(?i)[^.!?\n]*\b(?:make|create|start|write|build|dictate|here(?:['’]s| is| are)|this is)\b[^.!?\n]*\blist\b[^.!?\n]*[.!?]?\s*/#
+        let listTitle = #/(?i)(?:(?:to do|[\p{L}-]+)\s+)?list[.:,]?\s*/#
+        return text.wholeMatch(of: listRequest) != nil || text.wholeMatch(of: listTitle) != nil
+    }
+
+    private static func announcedListBody(in text: String) -> String? {
+        guard let end = text.firstIndex(where: { ".:!?\n".contains($0) }), text[end] != "?" else { return nil }
+        let intro = text[..<end].trimmingCharacters(in: .whitespaces)
+        guard intro.contains(#/(?i)\blist$/#), announcesList(intro) else { return nil }
+        let body = text[text.index(after: end)...].trimmingCharacters(in: .whitespacesAndNewlines)
+        guard body.contains(",") || body.contains("\n") || body.localizedCaseInsensitiveContains(" and ") else { return nil }
+        return body.replacing(#/(?i)^(?:(?:we|I) (?:need|want)|the items are)\s+/#, with: "")
     }
 
     private static func listItems(in text: String) -> [String]? {
@@ -155,10 +241,7 @@ enum TranscriptCleanup {
               markers.enumerated().allSatisfy({ $0.element.number == $0.offset + 1 }) else { return nil }
 
         let leadIn = text[..<markers[0].range.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
-        let listRequest = #/(?i)[^.!?\n]*\b(?:make|create|start|write|build|dictate|here(?:['’]s| is| are)|this is)\b[^.!?\n]*\blist\b[^.!?\n]*[.!?]?\s*/#
-        let listTitle = #/(?i)(?:(?:to[ -]?do|shopping|grocery|task|bullet|check)\s+)?list[.:,]?\s*/#
-        let announced = leadIn.wholeMatch(of: listRequest) != nil || leadIn.wholeMatch(of: listTitle) != nil
-        guard announced || (leadIn.isEmpty && markers.allSatisfy(\.delimited)) else { return nil }
+        guard announcesList(leadIn) || (leadIn.isEmpty && markers.allSatisfy(\.delimited)) else { return nil }
 
         var items: [String] = []
         for (index, marker) in markers.enumerated() {
@@ -170,9 +253,9 @@ enum TranscriptCleanup {
         return items
     }
 
-    private static func refinedList(in text: String, count: Int) -> [String]? {
+    private static func refinedList(in text: String, count: Int? = nil) -> [String]? {
         let lines = text.split(whereSeparator: \.isNewline)
-        guard lines.count == count else { return nil }
+        guard lines.count > 1, count == nil || lines.count == count else { return nil }
         var items: [String] = []
         for (index, line) in lines.enumerated() {
             guard line.hasPrefix("- ") else { return nil }

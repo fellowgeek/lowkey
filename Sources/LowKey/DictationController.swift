@@ -1,6 +1,5 @@
 import AppKit
 import AVFoundation
-import FoundationModels
 import OSLog
 import SwiftUI
 @preconcurrency import WhisperKit
@@ -59,8 +58,7 @@ final class DictationController: ObservableObject {
         let started: ContinuousClock.Instant
         let destination: InsertionTarget?
         let cleanupMode: TranscriptCleanup.Mode
-        let cleanup: LanguageModelSession?
-        let allowsCustomFormatting: Bool
+        let cleanup: TranscriptCleanup.Session?
     }
 
     private let logger = Logger(subsystem: "com.uberpub.LowKey", category: "Dictation")
@@ -249,8 +247,7 @@ final class DictationController: ObservableObject {
             let cleanup = selectedCleanupMode == .appleIntelligence
                 ? TranscriptCleanup.prepare(for: writingProfile, prompts: prompts, context: promptContext) : nil
             recording = Recording(processor: input, audio: audio, started: started, destination: destination,
-                                  cleanupMode: selectedCleanupMode, cleanup: cleanup,
-                                  allowsCustomFormatting: prompts.isCustomized(for: writingProfile))
+                                  cleanupMode: selectedCleanupMode, cleanup: cleanup)
             if showLiveTranscript { startPreview(for: audio, using: selectedModel, session: id) }
         } catch {
             input.stopRecording()
@@ -306,7 +303,6 @@ final class DictationController: ObservableObject {
         let destination = recording.destination
         let cleanup = recording.cleanup
         let cleanupMode = recording.cleanupMode
-        let allowsCustomFormatting = recording.allowsCustomFormatting
         setActivity(.processing)
         work = Task {
             defer { work = nil }
@@ -324,8 +320,7 @@ final class DictationController: ObservableObject {
                 guard session == id else { return }
                 guard !raw.isEmpty else { flash(.error, "No words recognized."); return }
                 if cleanup != nil { setActivity(.cleaning) }
-                let text = await TranscriptCleanup.clean(raw, mode: cleanupMode, using: cleanup,
-                                                         allowsCustomFormatting: allowsCustomFormatting)
+                let text = await TranscriptCleanup.clean(raw, mode: cleanupMode, using: cleanup)
                 try Task.checkCancellation()
                 guard session == id else { return }
                 guard !text.isEmpty else { flash(.error, "No words recognized."); return }
