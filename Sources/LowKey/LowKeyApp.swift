@@ -98,6 +98,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         if settingsWindow == nil {
             let window = NSWindow(contentViewController: SettingsTabs(controller: controller))
             window.styleMask = [.titled, .closable, .resizable]
+            window.collectionBehavior.insert(.moveToActiveSpace)
             window.toolbarStyle = .preference
             window.contentMinSize = NSSize(width: 510, height: 370)
             window.setContentSize(NSSize(width: 580, height: 480))
@@ -106,9 +107,15 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
             window.center()
             settingsWindow = window
         }
-        if showSetup { (settingsWindow?.contentViewController as? SettingsTabs)?.showSetup() }
-        NSApp.activate()
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        guard let window = settingsWindow else { return }
+        if showSetup { (window.contentViewController as? SettingsTabs)?.showSetup() }
+        // Finish tracking the status menu before asking for keyboard focus.
+        DispatchQueue.main.async {
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            window.orderFrontRegardless()
+        }
     }
 
     func applicationDidBecomeActive(_ notification: Notification) { controller?.refreshSetup() }
