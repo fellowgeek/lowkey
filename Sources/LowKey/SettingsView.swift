@@ -154,6 +154,14 @@ private struct PromptEditorView: View {
                 .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color(nsColor: .separatorColor)))
                 .accessibilityLabel(template.title)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(TranscriptCleanup.Placeholder.allCases.map(\.token).joined(separator: "  "))
+                    .font(.system(.caption, design: .monospaced))
+                    .textSelection(.enabled)
+                Text("Optional placeholders use the app and window in focus when dictation starts.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if !editor.prompts.isValid {
                 Text("Enter text for the main prompt to save your changes.")
                     .font(.callout).foregroundStyle(.secondary)

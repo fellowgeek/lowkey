@@ -14,8 +14,7 @@ struct InsertionTarget {
 
     static func current(in app: NSRunningApplication? = NSWorkspace.shared.frontmostApplication) -> Self? {
         guard let app else { return nil }
-        let application = AXUIElementCreateApplication(app.processIdentifier)
-        AXUIElementSetMessagingTimeout(application, 0.15)
+        let application = accessibilityElement(for: app)
         var value: CFTypeRef?
         let status = AXUIElementCopyAttributeValue(application, kAXFocusedUIElementAttribute as CFString, &value)
         if status == .noValue, supportsWindowFocus(app.bundleIdentifier) {
@@ -48,13 +47,24 @@ struct InsertionTarget {
     }
 
     private static func focusedWindow(in application: AXUIElement, pid: pid_t) -> Self? {
-        var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(application, kAXFocusedWindowAttribute as CFString, &value) == .success,
-              let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
-        let window = value as! AXUIElement
-        guard string(kAXSubroleAttribute, on: window) == kAXStandardWindowSubrole,
+        guard let window = element(kAXFocusedWindowAttribute, on: application),
+              string(kAXSubroleAttribute, on: window) == kAXStandardWindowSubrole,
               let title = string(kAXTitleAttribute, on: window), !title.isEmpty else { return nil }
         return Self(pid: pid, focus: .window(window, title: title))
+    }
+
+    static func focusedWindowTitle(in app: NSRunningApplication?) -> String? {
+        guard let app, let window = element(kAXFocusedWindowAttribute, on: accessibilityElement(for: app)) else { return nil }
+        return string(kAXTitleAttribute, on: window)
+    }
+
+    var windowTitle: String? {
+        switch focus {
+        case .window(_, let title): return title
+        case .text(let field):
+            guard let window = Self.element(kAXWindowAttribute, on: field) else { return nil }
+            return Self.string(kAXTitleAttribute, on: window)
+        }
     }
 
     func matches(_ current: Self) -> Bool {
@@ -80,6 +90,19 @@ struct InsertionTarget {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
         return value as? String
+    }
+
+    private static func element(_ attribute: String, on element: AXUIElement) -> AXUIElement? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success,
+              let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+        return (value as! AXUIElement)
+    }
+
+    private static func accessibilityElement(for app: NSRunningApplication) -> AXUIElement {
+        let application = AXUIElementCreateApplication(app.processIdentifier)
+        AXUIElementSetMessagingTimeout(application, 0.15)
+        return application
     }
 
     func insertDirectly(_ text: String) -> Bool {

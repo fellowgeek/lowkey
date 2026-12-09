@@ -15,6 +15,8 @@ The command-line workflow is also available. With Swift 6.2 or later and a macOS
 
 In **Settings → Transcript cleanup**, choose **Apple Intelligence** for on-device, app-aware edits, **Basic** for filler removal and explicit list formatting, or **Off** to insert the recognized transcript. Apple Intelligence mode uses Basic cleanup when the system model is unavailable. **Advanced…** lets you edit the main prompt and hints for ChatGPT, technical apps, messages, documents, and other apps. Saved changes apply to the next dictation. **Restore Default** resets the selected template.
 
+Both the main prompt and app hints support `{APP_NAME}`, `{WINDOW_TITLE}`, and `{APP_BUNDLE_ID}`. LowKey fills them with quoted values from the app in focus when dictation starts. Missing values become `"Unavailable"`. To include the window title in the cleanup prompt, add `{WINDOW_TITLE}` to a template.
+
 LowKey checks the original text field before pasting. In VS Code and the ChatGPT desktop app, it can also verify the focused window and its title when macOS supplies no focused control. LowKey restores the previous clipboard after a paste if it still owns it. If focus has moved or there is no supported destination, it leaves the transcript on the clipboard. The recording bubble shows a message when LowKey captures too little audio or detects no speech.
 
 ## Roadmap

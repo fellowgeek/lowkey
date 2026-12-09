@@ -205,6 +205,13 @@ final class DictationController: ObservableObject {
         let hint = TranscriptCleanup.Template.hint(for: app?.bundleIdentifier)
         let selectedCleanupMode = cleanupMode
         let prompts = cleanupPrompts
+        let needsWindowTitle = selectedCleanupMode == .appleIntelligence && prompts.uses(.windowTitle, for: hint)
+            && TranscriptCleanup.canRefine
+        let promptContext = TranscriptCleanup.PromptContext(
+            appName: app?.localizedName,
+            windowTitle: needsWindowTitle ? (destination?.windowTitle ?? InsertionTarget.focusedWindowTitle(in: app)) : nil,
+            bundleIdentifier: app?.bundleIdentifier
+        )
         let started = ContinuousClock.now
         session = id
         message = ""
@@ -220,7 +227,8 @@ final class DictationController: ObservableObject {
                     pill.state.level = amplitude
                 }
             }
-            let cleanup = selectedCleanupMode == .appleIntelligence ? TranscriptCleanup.prepare(for: hint, prompts: prompts) : nil
+            let cleanup = selectedCleanupMode == .appleIntelligence
+                ? TranscriptCleanup.prepare(for: hint, prompts: prompts, context: promptContext) : nil
             recording = Recording(processor: input, audio: audio, started: started, destination: destination,
                                   cleanupMode: selectedCleanupMode, cleanup: cleanup,
                                   allowsCustomFormatting: prompts.isCustomized(for: hint))
