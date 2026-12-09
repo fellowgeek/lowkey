@@ -42,10 +42,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate
         menu.addItem(.separator())
 
         if let installing = controller.installingModel {
-            menu.addItem(statusItem("Preparing \(installing.name)…"))
+            menu.addItem(statusItem("Preparing \(installing.accuracy.lowercased()) accuracy…"))
         } else {
             let modelStatus = controller.modelInstalled ? "Installed" : "Download needed"
-            menu.addItem(statusItem("\(controller.selectedModel.name) · \(modelStatus)"))
+            menu.addItem(statusItem("\(controller.selectedModel.accuracy) accuracy · \(modelStatus)"))
         }
         if !controller.micAllowed {
             menu.addItem(actionItem("Enable Microphone…", action: #selector(enableMicrophone)))

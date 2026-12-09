@@ -11,7 +11,7 @@ final class DictationController: ObservableObject {
     @Published private(set) var message = ""
     @Published private(set) var installingModel: SpeechModel?
     @Published private(set) var installError: String?
-    @Published private(set) var installedModels: Set<SpeechModel>
+    @Published private(set) var installations: [SpeechModel: SpeechModel.Installation]
     @Published private(set) var selectedModel: SpeechModel
     @Published var modelChoice: SpeechModel {
         didSet { if modelChoice != oldValue { installError = nil } }
@@ -43,7 +43,7 @@ final class DictationController: ObservableObject {
         }
     }
 
-    var modelInstalled: Bool { installedModels.contains(selectedModel) }
+    var modelInstalled: Bool { installation(of: selectedModel) == .ready }
     var canChangeModel: Bool { installingModel == nil && !activity.isBusy }
 
     private struct Recording {
@@ -67,13 +67,12 @@ final class DictationController: ObservableObject {
     private var work: Task<Void, Never>?
     private var dismissal: Task<Void, Never>?
     private var permissionCheck: Task<Void, Never>?
+    private var failedToLoad: Set<SpeechModel> = []
 
     init() {
         let defaults = UserDefaults.standard
-        let installed = Set(SpeechModel.allCases.filter { LocalWhisper.isInstalled($0) })
-        installedModels = installed
-        let activeModel = defaults.string(forKey: "speechModel").flatMap(SpeechModel.init(rawValue:))
-            ?? (installed.contains(.balanced) ? .balanced : .base)
+        installations = Self.readInstallations()
+        let activeModel = SpeechModel.preferred(savedValue: defaults.string(forKey: "speechModel"))
         selectedModel = activeModel
         modelChoice = activeModel
         cleanupMode = defaults.string(forKey: "cleanupMode").flatMap(TranscriptCleanup.Mode.init(rawValue:)) ?? .appleIntelligence
@@ -102,8 +101,16 @@ final class DictationController: ObservableObject {
 
     func refreshSetup() {
         refreshPermissions()
-        installedModels = Set(SpeechModel.allCases.filter { LocalWhisper.isInstalled($0) })
+        installations = Self.readInstallations()
         cleanupAvailable = TranscriptCleanup.canRefine
+    }
+
+    private static func readInstallations() -> [SpeechModel: SpeechModel.Installation] {
+        Dictionary(uniqueKeysWithValues: SpeechModel.allCases.map { ($0, LocalWhisper.installation(of: $0)) })
+    }
+
+    func installation(of choice: SpeechModel) -> SpeechModel.Installation {
+        failedToLoad.contains(choice) ? .needsRepair : installations[choice] ?? .missing
     }
 
     func enableHotkey() {
@@ -141,7 +148,7 @@ final class DictationController: ObservableObject {
     }
 
     func selectModel(_ choice: SpeechModel) {
-        guard canChangeModel, installedModels.contains(choice) else { return }
+        guard canChangeModel, installation(of: choice) == .ready else { return }
         activateModel(choice)
         installError = nil
         message = ""
@@ -149,6 +156,7 @@ final class DictationController: ObservableObject {
 
     func installModel(_ choice: SpeechModel) {
         guard canChangeModel else { return }
+        let repairing = installation(of: choice) == .needsRepair
         let previousPreview = preview
         let previousWork = work
         preview = nil
@@ -160,13 +168,15 @@ final class DictationController: ObservableObject {
             await previousPreview?.value
             await previousWork?.value
             do {
-                try await model.install(choice)
+                try await model.install(choice, repairing: repairing)
+                failedToLoad.remove(choice)
                 refreshSetup()
                 activateModel(choice)
-                message = "\(choice.name) is ready."
+                message = "\(choice.accuracy) accuracy is ready."
             } catch {
                 refreshSetup()
-                installError = "Couldn’t prepare \(choice.name). \(error.localizedDescription)"
+                logger.error("Download failed: \(error.localizedDescription, privacy: .private)")
+                installError = "Couldn’t finish the download. Check your connection and available storage, then try again."
             }
         }
     }
@@ -316,6 +326,7 @@ final class DictationController: ObservableObject {
                 }
             } catch {
                 guard session == id, !Task.isCancelled else { return }
+                if error as? DictationError == .repairModel { failedToLoad.insert(choice) }
                 logger.error("Dictation failed: \(error.localizedDescription, privacy: .private)")
                 flash(.error, error.localizedDescription, title: "Dictation couldn’t finish")
             }

@@ -3,21 +3,27 @@ import Foundation
 enum SpeechModel: String, CaseIterable, Identifiable {
     case base, small, balanced
 
+    enum Installation { case missing, ready, needsRepair }
+
     var id: Self { self }
+
+    static func preferred(savedValue: String?) -> Self {
+        savedValue.flatMap(Self.init(rawValue:)) ?? .balanced
+    }
+
+    var accuracy: String {
+        switch self {
+        case .base: "Low"
+        case .small: "Medium"
+        case .balanced: "High"
+        }
+    }
 
     var name: String {
         switch self {
         case .base: "Base English"
         case .small: "Small English"
         case .balanced: "Distil Large v3"
-        }
-    }
-
-    var detail: String {
-        switch self {
-        case .base: "Fastest · about 150 MB"
-        case .small: "Better accuracy · about 220 MB"
-        case .balanced: "Highest accuracy · about 600 MB"
         }
     }
 

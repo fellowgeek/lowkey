@@ -17,31 +17,45 @@ actor LocalWhisper {
         hub = HubApiWrapper(downloadBase: directory)
     }
 
-    static func isInstalled(_ model: SpeechModel, in directory: URL = LocalWhisper.directory) -> Bool {
-        guard FileManager.default.fileExists(atPath: model.receipt(in: directory).path) else { return false }
+    static func installation(of model: SpeechModel, in directory: URL = LocalWhisper.directory) -> SpeechModel.Installation {
+        let receipt = model.receipt(in: directory)
+        guard FileManager.default.fileExists(atPath: receipt.path) else { return .missing }
         let hub = HubApiWrapper(downloadBase: directory)
         let tokenizerFolder = hub.localRepoLocation(.init(id: model.tokenizerRepo))
         let modelFolder = hub.localRepoLocation(modelRepo).appending(path: model.variant)
-        return tokenizerFiles.allSatisfy { FileManager.default.fileExists(atPath: tokenizerFolder.appending(path: $0).path) }
-            && components.allSatisfy {
-                FileManager.default.fileExists(atPath: modelFolder.appending(path: "\($0).mlmodelc/coremldata.bin").path)
+        guard let saved = try? JSONDecoder().decode([String: Data].self, from: Data(contentsOf: receipt)),
+              let current = try? tokenizerDigests(in: tokenizerFolder), current == saved else { return .needsRepair }
+        for component in components {
+            let folder = modelFolder.appending(path: "\(component).mlmodelc")
+            for file in ["coremldata.bin", "model.mil", "weights/weight.bin"] {
+                let size = try? folder.appending(path: file).resourceValues(forKeys: [.fileSizeKey]).fileSize
+                if (size ?? 0) == 0 { return .needsRepair }
             }
+        }
+        return .ready
     }
 
     // Only the explicit install action contacts the model hub.
-    func install(_ model: SpeechModel) async throws {
+    func install(_ model: SpeechModel, repairing: Bool) async throws {
         eviction?.cancel()
         loaded = nil
+        if repairing {
+            // A matching hub receipt would otherwise let a damaged file skip verification.
+            for (repo, path) in [(Self.modelRepo, model.variant), (.init(id: model.tokenizerRepo), "")] {
+                let receipts = hub.localRepoLocation(repo).appending(path: ".cache/huggingface/download").appending(path: path)
+                if FileManager.default.fileExists(atPath: receipts.path) { try FileManager.default.removeItem(at: receipts) }
+            }
+        }
         let models = try await hub.snapshot(from: Self.modelRepo, matching: ["\(model.variant)/*"])
         let tokenizer = try await hub.snapshot(from: .init(id: model.tokenizerRepo), matching: Self.tokenizerFiles)
-        let digests = try tokenizerDigests(in: tokenizer)
+        let digests = try Self.tokenizerDigests(in: tokenizer)
         let engine = try await loadLocal(modelFolder: models.appending(path: model.variant), tokenizerFolder: tokenizer)
         try JSONEncoder().encode(digests).write(to: model.receipt(in: directory), options: .atomic)
         loaded = (model, engine)
         scheduleEviction()
     }
 
-    private func tokenizerDigests(in folder: URL) throws -> [String: Data] {
+    private static func tokenizerDigests(in folder: URL) throws -> [String: Data] {
         try Dictionary(uniqueKeysWithValues: Self.tokenizerFiles.map { name in
             let data = try Data(contentsOf: folder.appending(path: name))
             return (name, Data(SHA256.hash(data: data)))
@@ -68,7 +82,7 @@ actor LocalWhisper {
             // Accept only the local files that loaded successfully during setup.
             guard let receipt = try? Data(contentsOf: model.receipt(in: directory)),
                   let saved = try? JSONDecoder().decode([String: Data].self, from: receipt),
-                  let current = try? tokenizerDigests(in: tokenizerFolder), current == saved else {
+                  let current = try? Self.tokenizerDigests(in: tokenizerFolder), current == saved else {
                 throw DictationError.repairModel
             }
             let modelFolder = hub.localRepoLocation(Self.modelRepo).appending(path: model.variant)

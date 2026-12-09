@@ -1,7 +1,43 @@
 import AppKit
 import ApplicationServices
+import CryptoKit
 import Testing
 @testable import LowKey
+
+@Test func accuracyDefaultsToHighAndHonorsAnExistingChoice() {
+    #expect(SpeechModel.preferred(savedValue: nil).accuracy == "High")
+    #expect(SpeechModel.preferred(savedValue: "small").accuracy == "Medium")
+    #expect(SpeechModel.preferred(savedValue: "base").accuracy == "Low")
+}
+
+@Test func distinguishesMissingHealthyAndDamagedDownloads() throws {
+    let model = SpeechModel.balanced
+    let files = FileManager.default
+    let root = files.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? files.removeItem(at: root) }
+    #expect(LocalWhisper.installation(of: model, in: root) == .missing)
+
+    let tokenizer = root.appending(path: "models/\(model.tokenizerRepo)")
+    try files.createDirectory(at: tokenizer, withIntermediateDirectories: true)
+    let data = Data("fixture".utf8)
+    var hashes: [String: Data] = [:]
+    for file in ["config.json", "tokenizer.json", "tokenizer_config.json"] {
+        hashes[file] = Data(SHA256.hash(data: data))
+        try data.write(to: tokenizer.appending(path: file))
+    }
+    try JSONEncoder().encode(hashes).write(to: model.receipt(in: root))
+    #expect(LocalWhisper.installation(of: model, in: root) == .needsRepair)
+    for component in ["AudioEncoder", "MelSpectrogram", "TextDecoder"] {
+        let folder = root.appending(path: "models/argmaxinc/whisperkit-coreml/\(model.variant)/\(component).mlmodelc")
+        try files.createDirectory(at: folder.appending(path: "weights"), withIntermediateDirectories: true)
+        for path in ["weights/weight.bin", "model.mil", "coremldata.bin"] {
+            try data.write(to: folder.appending(path: path))
+        }
+    }
+    #expect(LocalWhisper.installation(of: model, in: root) == .ready)
+    try Data("damaged".utf8).write(to: tokenizer.appending(path: "tokenizer.json"))
+    #expect(LocalWhisper.installation(of: model, in: root) == .needsRepair)
+}
 
 @Test func holdStartsOnceAndFinishesOnRelease() {
     var trigger = TriggerGesture()
