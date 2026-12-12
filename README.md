@@ -14,7 +14,7 @@ Apple silicon · macOS 26 or later
 
 **[Download for Mac](https://example.com/#lowkey-download)**
 
-**[Homebrew](https://example.com/#lowkey-homebrew)**
+**Homebrew**
 
 ```sh
 brew install --cask lowkey-example
