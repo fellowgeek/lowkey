@@ -38,6 +38,24 @@ function enableProfiles(section) {
   section.classList.add("is-enhanced");
 }
 
+function enableCommandCopy(section) {
+  if (!navigator.clipboard?.writeText) return;
+
+  const command = section.querySelector(".install-command");
+  const button = section.querySelector(".copy-command");
+  const status = section.querySelector(".copy-status");
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    status.textContent = "";
+    try {
+      await navigator.clipboard.writeText(command.textContent.trim());
+      status.textContent = "Copied to clipboard.";
+    } catch {
+      status.textContent = "Couldn’t copy. Select the command to copy it manually.";
+    }
+  });
+}
+
 function enableDemo(figure) {
   const stage = figure.querySelector(".oil-stage");
   const image = stage.querySelector("img");
@@ -205,4 +223,5 @@ function enableDemo(figure) {
 }
 
 enableProfiles(document.getElementById("profiles"));
+enableCommandCopy(document.getElementById("get-lowkey"));
 enableDemo(document.getElementById("demo"));
