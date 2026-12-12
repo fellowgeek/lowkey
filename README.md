@@ -44,7 +44,7 @@ Give an email a clean paragraph break, keep a message conversational, or preserv
 
 In **Settings → Dictation**, choose how to clean up text. **Apple Intelligence** applies your writing profile on your Mac. **Basic** removes filler words and formats spoken lists. **Off** inserts the recognized words directly. When Apple Intelligence is unavailable, LowKey uses Basic cleanup.
 
-Click the waveform in the menu bar and choose a **Writing Profile**. A checkmark shows the current selection. **Automatic** picks a profile from the app in focus when you start speaking. Choosing a named profile uses it in every app.
+Click the waveform in the menu bar and choose a **Writing Profile**. A checkmark shows the current selection. **[Automatic](docs/automatic-profiles.md)** picks a profile from the app in focus when you start speaking. Choosing a named profile uses it in every app.
 
 | Profile | Use it for |
 | --- | --- |
