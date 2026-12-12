@@ -1,6 +1,8 @@
 .build/
+.impeccable/
 .mcp_memory/
 .swiftpm/
+.vscode/
 build/
 .DS_Store
 xcuserdata/
