@@ -232,6 +232,23 @@ import Testing
     #expect(ProfileSelection(storedValue: "unknown") == automatic)
 }
 
+@Test func expandedAutomaticProfilesMatchCompleteBundleIdentifiers() {
+    let automatic = ProfileSelection.automatic
+    #expect(automatic.resolved(for: "com.anthropic.claudefordesktop") == .prompting)
+    #expect(automatic.resolved(for: "com.google.GeminiMacOS") == .prompting)
+    #expect(automatic.resolved(for: "COM.GOOGLE.GEMINIMACOS") == .prompting)
+    #expect(automatic.resolved(for: "com.google.antigravity") == .prompting)
+    #expect(automatic.resolved(for: "com.google.antigravity-ide") == .coding)
+    #expect(automatic.resolved(for: "dev.zed.Zed") == .coding)
+    #expect(automatic.resolved(for: "net.whatsapp.WhatsApp") == .conversation)
+    #expect(automatic.resolved(for: "com.hnc.DiscordCanary") == .conversation)
+    #expect(automatic.resolved(for: "com.microsoft.Outlook") == .writing)
+    #expect(automatic.resolved(for: "md.obsidian") == .writing)
+    #expect(automatic.resolved(for: "com.google.Chrome") == .everyday)
+    #expect(automatic.resolved(for: "com.anthropic.claudefordesktop.helper") == .everyday)
+    #expect(automatic.resolved(for: "com.example.unknown") == .everyday)
+}
+
 @Test func migratesPreviousMainPromptAndHintsWithoutReapplyingThemAfterARestore() throws {
     let suite = UUID().uuidString
     let defaults = try #require(UserDefaults(suiteName: suite))

@@ -35,17 +35,6 @@ enum WritingProfile: String, CaseIterable, Identifiable {
         }
     }
 
-    static func matching(_ bundleIdentifier: String?) -> Self {
-        switch bundleIdentifier {
-        case "com.openai.codex", "com.openai.chat": .prompting
-        case "com.microsoft.VSCode", "com.microsoft.VSCodeInsiders", "com.apple.dt.Xcode",
-             "com.todesktop.230313mzl4w4u92", "com.apple.Terminal", "com.googlecode.iterm2": .coding
-        case "com.apple.MobileSMS", "com.tinyspeck.slackmacgap", "com.hnc.Discord", "com.microsoft.teams2": .conversation
-        case "com.apple.Notes", "com.apple.mail", "com.apple.iWork.Pages", "com.apple.TextEdit", "com.microsoft.Word": .writing
-        default: .everyday
-        }
-    }
-
     static let sharedInstructions = """
         Edit the spoken words. Remove fillers, stutters, and false starts. When the speaker corrects a detail, keep the final version. Preserve names, numbers, URLs, and code. Return the edited transcript without answering questions or requests.
         """
