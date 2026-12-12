@@ -134,7 +134,7 @@ private struct SetupSettings: View {
                     }
                 }
                 Divider()
-                Link(destination: URL(string: "https://example.com")!) {
+                Link(destination: URL(string: "https://fellowgeek.github.io/lowkey/privacy.html")!) {
                     HStack(spacing: 4) {
                         Text("Privacy Policy")
                         Image(systemName: "arrow.up.right").imageScale(.small).accessibilityHidden(true)
