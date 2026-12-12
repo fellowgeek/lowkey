@@ -12,15 +12,15 @@ Apple silicon · macOS 26 or later
 
 ## Quick start
 
-**[Download for Mac](https://example.com/#lowkey-download)**
+**[Download for Mac](https://github.com/fellowgeek/lowkey/releases/latest/download/lowkey.dmg)**
 
 **Homebrew**
 
 ```sh
-brew install --cask lowkey-example
+brew install --cask fellowgeek/tap/lowkey
 ```
 
-The download links and Homebrew cask name are placeholders until release. You can [build LowKey from source](#build-from-source) today.
+You can also [build LowKey from source](#build-from-source).
 
 ## How it works
 
