@@ -1,20 +1,26 @@
-<h1 align="center">LowKey</h1>
+# LowKey
 
-<p align="center"><strong>Think out loud.</strong></p>
+**Think out loud.**
 
-<p align="center">Speak a quick reply, catch a stray idea, or talk through a first draft. LowKey turns spoken English into text at your cursor.</p>
+Speak a quick reply, catch a stray idea, or talk through a first draft. LowKey turns spoken English into text at your cursor.
 
-<p align="center">
-  <a href="https://example.com/#lowkey-download"><strong>Download for Mac</strong></a>
-  &nbsp;·&nbsp;
-  <a href="https://example.com/#lowkey-homebrew"><strong>Homebrew</strong></a>
-</p>
-
-<p align="center">Apple silicon · macOS 26 or later</p>
+Apple silicon · macOS 26 or later
 
 <p align="center">
   <img src="www/assets/oil-pool.webp" width="560" alt="A reflective black oil pool, from LowKey’s website">
 </p>
+
+## Quick start
+
+**[Download for Mac](https://example.com/#lowkey-download)**
+
+**[Homebrew](https://example.com/#lowkey-homebrew)**
+
+```sh
+brew install --cask lowkey-example
+```
+
+The download links and Homebrew cask name are placeholders until release. You can [build LowKey from source](#build-from-source) today.
 
 ## How it works
 
@@ -22,9 +28,7 @@
 2. **Speak naturally.** The floating pill can show your transcript as you go.
 3. **Release to write.** LowKey inserts the text into the app you’re using.
 
-## Get started
-
-The direct download and Homebrew links are placeholders until release. You can [build LowKey from source](#build-from-source) today.
+## Set up LowKey
 
 1. Open **Settings…** from the waveform menu. In **Setup**, the first tab, choose **Low**, **Medium**, or **High** accuracy. High is the default. Select **Download & Use** if prompted. The info button identifies the speech model for the selected level.
 2. In **Setup**, enable **Microphone** and **Accessibility**. When either permission is missing, the menu bar waveform shows a warning. Choose **Grant Permissions…** from its menu to open Setup directly. If macOS asks you to reopen the app, open the same bundle again.
