@@ -171,7 +171,7 @@ The demo button and profile tabs use capsule ends. Sample playback and motion co
 ## Components
 
 - **Navigation.** The waveform wordmark accompanies three text links, a GitHub icon and a light Get LowKey button. The current page is underlined, including on phones where the writing profiles link shortens to “Profiles.”
-- **Installation.** Get LowKey buttons have a brief sheen on hover or keyboard focus when motion is enabled. The graphite install section has a direct download button and a full-width Homebrew row with a copy control beside the command.
+- **Installation.** Get LowKey buttons have a brief sheen on hover or keyboard focus when motion is enabled. Homebrew sits directly below Direct download in the same column. The command box fills the column and includes a copy control.
 - **Dictation sample.** The phrase sits over the center of the oil in live HTML. The seven-second sequence moves through listening, transcription, cleanup and insertion. Its caption reads “Apple Intelligence sample.” Playback and oil motion have independent controls. With reduced motion, the sample advances through the same text on a still surface.
 - **Writing profiles.** Five icon-and-text tabs pair a spoken quotation with its result in a dark pool. The selected tab has a solid charcoal fill. Left and Right cycle through profiles, and Home and End select the first and last. All five examples are readable with JavaScript disabled.
 - **Links and focus.** Secondary actions pair text with a small arrow and underline on hover. Keyboard focus outlines use the current text color, a 2px stroke and a 5px offset.
