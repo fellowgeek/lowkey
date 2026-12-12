@@ -158,7 +158,7 @@ Locally hosted Rethink Sans carries headings, controls and finished text. Instru
 
 The shared content area is centered and capped at 82rem. The desktop hero divides into 0.86fr of copy and 1.14fr for the 4∶3 oil stage. The writing examples pair a spoken quotation and a result in 1.1fr and 1fr columns.
 
-At 960px and below, the workflow heading moves above its steps. At 720px and below, the hero and profile examples stack, the platform label disappears, and the privacy index moves from a sticky rail into the reading flow. At 460px and below, the three workflow steps stack and the sample transport uses the full figure width.
+At 960px and below, the workflow and installation headings move above their content. At 720px and below, the hero and profile examples stack and the privacy index moves from a sticky rail into the reading flow. At 540px and below, the header links move below the wordmark and Get LowKey button. At 460px and below, the workflow steps and installation options stack and the sample transport uses the full figure width.
 
 ## Elevation & Depth
 
@@ -170,7 +170,8 @@ The demo button and profile tabs use capsule ends. Sample playback and motion co
 
 ## Components
 
-- **Navigation.** The waveform wordmark precedes three text links. The current page is underlined, including on phones where the writing profiles link shortens to “Profiles.”
+- **Navigation.** The waveform wordmark accompanies four text links and a light Get LowKey button. The current page is underlined, including on phones where the writing profiles link shortens to “Profiles.”
+- **Installation.** The Get LowKey buttons lead to a graphite section with a direct download button and a Homebrew command. The options sit below thin divider rules.
 - **Dictation sample.** The phrase sits over the center of the oil in live HTML. The seven-second sequence moves through listening, transcription, cleanup and insertion. Its caption reads “Apple Intelligence sample.” Playback and oil motion have independent controls. With reduced motion, the sample advances through the same text on a still surface.
 - **Writing profiles.** Five icon-and-text tabs pair a spoken quotation with its result in a dark pool. The selected tab has a solid charcoal fill. Left and Right cycle through profiles, and Home and End select the first and last. All five examples are readable with JavaScript disabled.
 - **Links and focus.** Secondary actions pair text with a small arrow and underline on hover. Keyboard focus outlines use the current text color, a 2px stroke and a 5px offset.
