@@ -93,6 +93,8 @@ private struct DictationSettings: View {
                 }
             }
             Section("Recording") {
+                AudioInputPicker(selection: $controller.audioInput)
+                    .disabled(controller.activity == .listening)
                 SettingRow(title: "Dictation shortcut") {
                     Picker("Dictation shortcut", selection: $controller.key) {
                         ForEach(TriggerKey.allCases, id: \.self) { Text($0.rawValue).tag($0) }
@@ -115,6 +117,39 @@ private struct DictationSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+private struct AudioInputPicker: View {
+    @Binding var selection: AudioInputPreference?
+    @State private var inputs: [AudioInput] = []
+
+    private var selectedUID: Binding<String?> {
+        Binding(get: { selection?.uid }, set: { uid in
+            selection = inputs.first { $0.uid == uid }.map(AudioInputPreference.init)
+        })
+    }
+
+    var body: some View {
+        let selected = selection?.resolve(in: inputs)
+        let unavailable = selection != nil && selected == nil
+        let detail = unavailable ? "Input unavailable. Using System Default." : nil
+        SettingRow(title: "Audio input", detail: detail) {
+            Picker("Audio input", selection: selectedUID) {
+                Text("System Default").tag(nil as String?)
+                if unavailable, let selection {
+                    Label(selection.name, systemImage: "exclamationmark.triangle")
+                        .tag(selection.uid).disabled(true)
+                }
+                ForEach(inputs) { input in
+                    Text(input.name).tag(input.uid)
+                }
+            }
+            .labelsHidden()
+            .frame(maxWidth: 320, alignment: .trailing)
+            .help(selected?.name ?? selection?.name ?? "Use the input selected in macOS Sound settings.")
+        }
+        .task { await AudioInput.observe { inputs = $0 } }
     }
 }
 

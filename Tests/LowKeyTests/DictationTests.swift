@@ -18,6 +18,33 @@ import Testing
     #expect(SpeechModel.preferred(savedValue: "base").accuracy == "Low")
 }
 
+@Test func audioInputDefaultsToSystemAndRestoresTheSavedChoice() throws {
+    let suite = UUID().uuidString
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    #expect(AudioInputPreference(defaults: defaults) == nil)
+
+    let input = AudioInput(uid: "usb-mic", name: "Desk Mic", deviceID: 17)
+    let preference = AudioInputPreference(input)
+    AudioInputPreference.save(preference, to: defaults)
+    #expect(AudioInputPreference(defaults: defaults) == preference)
+
+    AudioInputPreference.save(nil, to: defaults)
+    #expect(AudioInputPreference(defaults: defaults) == nil)
+}
+
+@Test func audioInputFollowsTheSameDeviceAcrossReconnects() {
+    let original = AudioInput(uid: "usb-a", name: "USB Mic", deviceID: 17)
+    let preference = AudioInputPreference(original)
+    let other = AudioInput(uid: "usb-b", name: original.name, deviceID: original.deviceID)
+    let reconnected = AudioInput(uid: original.uid, name: "Desk Mic", deviceID: 31)
+
+    #expect(preference.resolve(in: [original])?.deviceID == 17)
+    #expect(preference.resolve(in: []) == nil)
+    #expect(preference.resolve(in: [other]) == nil)
+    #expect(preference.resolve(in: [other, reconnected])?.deviceID == 31)
+}
+
 @Test func distinguishesMissingHealthyAndDamagedDownloads() throws {
     let model = SpeechModel.balanced
     let files = FileManager.default

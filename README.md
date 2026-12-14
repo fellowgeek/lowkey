@@ -34,7 +34,9 @@ You can also [build LowKey from source](#build-from-source).
 2. In **Setup**, enable **Microphone** and **Accessibility**. When either permission is missing, the menu bar waveform shows a warning. Choose **Grant Permissions…** from its menu to open Setup directly. If macOS asks you to reopen the app, open the same bundle again.
 3. Focus a text field and try a short dictation. Press **Esc** to cancel while recording.
 
-In **Settings → Dictation**, you can choose **Tap to toggle**, switch the key to **Fn / Globe**, or turn off the live transcript. If macOS assigns its own action to the Globe key, choose **Do Nothing** for it in Keyboard settings.
+In **Settings → Dictation → Recording**, choose a microphone under **Audio input**. **System Default** follows your Mac’s input setting. If you choose a specific device, LowKey remembers it and uses the system default for new dictations while it’s disconnected.
+
+In the same section, you can choose **Tap to toggle**, switch the key to **Fn / Globe**, or turn off the live transcript. If macOS assigns its own action to the Globe key, choose **Do Nothing** for it in Keyboard settings.
 
 To open LowKey in the menu bar whenever you sign in, turn on **Start at Login** in **Settings → Setup**.
 

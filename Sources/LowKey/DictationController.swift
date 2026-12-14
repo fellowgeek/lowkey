@@ -46,6 +46,9 @@ final class DictationController: ObservableObject {
     @Published var showLiveTranscript: Bool {
         didSet { UserDefaults.standard.set(showLiveTranscript, forKey: "showLiveTranscript") }
     }
+    @Published var audioInput: AudioInputPreference? {
+        didSet { AudioInputPreference.save(audioInput, to: .standard) }
+    }
     @Published var key: TriggerKey {
         didSet {
             cancel()
@@ -96,6 +99,7 @@ final class DictationController: ObservableObject {
         cleanupPrompts = TranscriptCleanup.Prompts(defaults: defaults)
         profile = ProfileSelection(storedValue: defaults.string(forKey: "writingProfile"))
         showLiveTranscript = defaults.object(forKey: "showLiveTranscript") as? Bool ?? true
+        audioInput = AudioInputPreference(defaults: defaults)
         key = TriggerKey(rawValue: defaults.string(forKey: "triggerKey") ?? "") ?? .rightOption
         mode = TriggerMode(rawValue: defaults.string(forKey: "triggerMode") ?? "") ?? .hold
         monitor.key = key
@@ -275,8 +279,9 @@ final class DictationController: ObservableObject {
         setActivity(.listening)
         let input = AudioProcessor()
         let audio = RecordingAudio()
+        let inputDeviceID = audioInput?.resolve(in: AudioInput.available())?.deviceID
         do {
-            try input.startRecordingLive(inputDeviceID: nil) { @Sendable [weak self] buffer in
+            try input.startRecordingLive(inputDeviceID: inputDeviceID) { @Sendable [weak self] buffer in
                 audio.append(buffer)
                 let amplitude = CGFloat(min(1, (SpeechAudio.rms(buffer[...]) * 12).squareRoot()))
                 Task { @MainActor [weak self] in
@@ -293,7 +298,7 @@ final class DictationController: ObservableObject {
             input.stopRecording()
             monitor.reset()
             logger.error("Microphone startup failed: \(error.localizedDescription, privacy: .private)")
-            flash(.error, "Check your active microphone in System Settings → Sound → Input.",
+            flash(.error, "Check Audio input in LowKey Settings → Dictation or choose another microphone.",
                   title: "Microphone unavailable")
         }
     }
